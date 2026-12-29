@@ -2,6 +2,10 @@
 
 App Android **100 % local y offline** para el control de inventario y las ventas en efectivo de una tienda de ropa de liquidación (dos orígenes: **MS Store** y **Redi Store**).
 
+![Vista promocional de la interfaz de MS Saldos y Liquidaciones](docs/presentacion/mockup_angulos_app.png)
+
+*(Imagen promocional de referencia: Inicio, Inventario, Nueva venta y Reportes. Los datos son de ejemplo.)*
+
 - Cada prenda es **una unidad** con un **código de barras alfanumérico único** (longitud variable; para imprimir etiquetas se recomienda **Code 128**).
 - Se registra la entrada por **cámara**, **lector Bluetooth**, **teclado manual** o **importación de Excel/CSV**.
 - Las ventas se cobran **solo en efectivo**, con **fondo de caja para dar suelto**, cálculo automático del vuelto y **ajuste del precio final** por prenda (Administrador y Empleado; queda registrado quién lo cambió).

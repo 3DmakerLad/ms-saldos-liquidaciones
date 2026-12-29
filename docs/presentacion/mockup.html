@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MS Saldos y Liquidaciones - Mockup</title>
+<style>
+  :root{
+    --bg:#0B0B0C; --surface:#17171A; --surface2:#1F1F23; --surface3:#26262B;
+    --outline:#3A3428; --gold:#D4A63A; --goldL:#F0D58A; --goldD:#8C6A1E;
+    --cream:#F5EFE0; --muted:#B9B2A2; --dim:#8E887B;
+    --ok:#4CAF7A; --okBg:#143024; --err:#E06C5B; --errBg:#3A1A16;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:2560px;height:1440px;overflow:hidden;background:#060607}
+  body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--cream);-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:2560px;height:1440px;overflow:hidden;
+    background:
+      radial-gradient(1150px 720px at 50% 46%, rgba(212,166,58,.17), transparent 64%),
+      radial-gradient(900px 620px at 14% 96%, rgba(140,106,30,.18), transparent 70%),
+      radial-gradient(820px 520px at 94% 6%, rgba(212,166,58,.10), transparent 72%),
+      linear-gradient(158deg,#0c0c0e 0%,#070708 52%,#0e0c08 100%);}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.62) 100%);pointer-events:none;z-index:60}
+  .grain{position:absolute;inset:0;opacity:.055;z-index:61;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+  .floor{position:absolute;left:0;right:0;bottom:0;height:360px;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.25) 45%,transparent);z-index:2}
+  .glow{position:absolute;border-radius:50%;background:rgba(212,166,58,.12);filter:blur(110px);z-index:1}
+  .glow.g1{width:820px;height:520px;left:150px;top:500px}
+  .glow.g2{width:700px;height:480px;left:980px;top:380px;background:rgba(240,213,138,.11)}
+  .glow.g3{width:680px;height:460px;right:40px;top:470px}
+  .ring{position:absolute;border-radius:50%;border:1px solid rgba(212,166,58,.11);z-index:1}
+  .ring.r1{width:1500px;height:1500px;left:530px;top:70px}
+  .ring.r2{width:1960px;height:1960px;left:300px;top:-190px;border-color:rgba(212,166,58,.06)}
+  .ring.r3{width:980px;height:980px;left:790px;top:310px;border-color:rgba(212,166,58,.09)}
+  .wm{position:absolute;right:-70px;top:-190px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:780px;line-height:1;letter-spacing:-52px;color:transparent;-webkit-text-stroke:2px rgba(212,166,58,.07);z-index:1;user-select:none}
+  .streak{position:absolute;height:1px;width:1900px;background:linear-gradient(90deg,transparent,rgba(240,213,138,.42),transparent);z-index:2;filter:drop-shadow(0 0 8px rgba(212,166,58,.35))}
+  .streak.s1{left:-260px;top:700px;transform:rotate(-19deg)}
+  .streak.s2{left:900px;top:1230px;transform:rotate(-11deg);opacity:.55}
+  .barcodeDeco{position:absolute;left:112px;bottom:62px;z-index:55;display:flex;align-items:flex-end;gap:3px;height:34px;opacity:.6}
+  .barcodeDeco i{display:block;background:#D4A63A;height:100%;border-radius:1px}
+  .barcodeDeco i:nth-child(3n){height:72%}.barcodeDeco i:nth-child(4n){height:86%}.barcodeDeco i:nth-child(5n){width:4px}
+
+  /* ---------------------------------------------------------------- Cabecera */
+  .brand{position:absolute;left:112px;top:74px;z-index:50;display:flex;gap:26px;align-items:flex-start}
+  .brandmark{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:88px;line-height:.88;letter-spacing:-5px;color:#E9C45F;text-shadow:0 0 38px rgba(212,166,58,.28)}
+  .branddiv{width:1px;height:104px;margin-top:4px;background:linear-gradient(#D4A63A,rgba(212,166,58,.05))}
+  .kicker{font-size:14px;letter-spacing:4.5px;color:var(--gold);font-weight:700;text-transform:uppercase;margin-bottom:9px}
+  h1{font-size:59px;line-height:1.03;font-weight:600;letter-spacing:-2.2px;color:var(--cream)}
+  h1 span{color:var(--goldL);font-weight:400;font-family:Georgia,"Times New Roman",serif;letter-spacing:-1.5px}
+  .sub{margin-top:15px;font-size:21px;color:var(--muted);letter-spacing:.2px}
+  .sub b{color:var(--gold);font-weight:600}
+  .brandchips{display:flex;gap:10px;margin-top:18px}
+  .bchip{border:1px solid rgba(212,166,58,.36);background:rgba(212,166,58,.09);color:var(--goldL);padding:7px 15px;border-radius:100px;font-size:14px;font-weight:600;letter-spacing:.3px;display:flex;align-items:center;gap:7px}
+  .bchip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .topmeta{position:absolute;right:112px;top:86px;z-index:50;text-align:right}
+  .topmeta .big{font-family:Georgia,"Times New Roman",serif;font-size:31px;color:var(--cream);letter-spacing:.5px}
+  .topmeta .small{margin-top:7px;font-size:13px;letter-spacing:3.4px;color:var(--gold);text-transform:uppercase;font-weight:700}
+  .topmeta .rule{width:210px;height:1px;margin:12px 0 11px auto;background:linear-gradient(90deg,transparent,#D4A63A)}
+  .topmeta .tiny{font-size:15px;color:var(--dim);letter-spacing:.4px}
+
+  /* ---------------------------------------------------------------- Escenario 3D */
+  .showcase{position:absolute;inset:0;perspective:2700px;perspective-origin:50% 47%;z-index:10}
+  .phone{position:absolute;width:430px;height:890px;border-radius:64px;padding:11px;
+    background:linear-gradient(145deg,#4a3f2b 0%,#15130f 15%,#242019 42%,#090909 78%,#3a3122 100%);
+    box-shadow:0 80px 130px -34px rgba(0,0,0,.98),0 34px 56px rgba(0,0,0,.62),0 0 0 1px #5a4a2c,
+      inset 0 0 0 2px #090807,inset 0 0 0 4px rgba(212,166,58,.14);
+    transform-style:preserve-3d}
+  .phone::before{content:"";position:absolute;left:-4px;top:172px;width:4px;height:58px;border-radius:4px 0 0 4px;
+    background:linear-gradient(#6b5835,#2a241b);box-shadow:0 80px 0 #342c20,0 152px 0 #342c20}
+  .phone::after{content:"";position:absolute;right:-4px;top:230px;width:4px;height:96px;border-radius:0 4px 4px 0;
+    background:linear-gradient(#6b5835,#2a241b)}
+  .phone .reflection{position:absolute;left:50%;bottom:-150px;transform:translateX(-50%);width:520px;height:130px;border-radius:50%;background:radial-gradient(ellipse,rgba(212,166,58,.22),rgba(0,0,0,0) 68%);filter:blur(14px);z-index:-1}
+  .p1{left:96px;top:430px;transform:rotateY(27deg) rotateZ(-7deg) rotateX(2deg) scale(.95)}
+  .p2{left:622px;top:300px;transform:rotateY(15deg) rotateZ(-2.6deg) scale(.985)}
+  .p3{left:1146px;top:248px;transform:rotateY(-4deg) rotateZ(1.4deg) scale(1.055);z-index:5}
+  .p4{left:1738px;top:366px;transform:rotateY(-27deg) rotateZ(7deg) rotateX(2deg) scale(.955)}
+  .ptag{position:absolute;z-index:40;display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:2.8px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .ptag b{color:var(--goldL);font-family:Georgia,serif;font-size:16px;letter-spacing:1px}
+  .ptag .line{width:38px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+  .ptag.t1{left:112px;top:358px}
+  .ptag.t2{left:644px;top:238px}
+  .ptag.t3{left:1166px;top:180px}
+  .ptag.t4{left:1778px;top:302px}
+
+  /* ---------------------------------------------------------------- Pantalla */
+  .screen{position:relative;width:100%;height:100%;border-radius:54px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
+  .screen::after{content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;z-index:30;
+    background:linear-gradient(122deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,0) 19%,rgba(255,255,255,0) 76%,rgba(212,166,58,.055) 100%)}
+  .status{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 27px 0 31px;font-size:13px;font-weight:600;color:var(--cream);position:relative;z-index:5}
+  .island{position:absolute;left:50%;top:9px;transform:translateX(-50%);width:104px;height:27px;border-radius:18px;background:#000;border:1px solid #181613}
+  .island::after{content:"";position:absolute;right:12px;top:8px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#27324a,#050608 70%)}
+  .sicons{display:flex;align-items:center;gap:5px}
+  .sicons svg{height:13px;fill:currentColor}
+  .topbar{height:54px;flex:none;display:flex;align-items:center;gap:11px;padding:0 20px 0 22px}
+  .ms{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:30px;letter-spacing:-2.2px;color:#E9C45F;line-height:1}
+  .topbar h2{font-size:21px;font-weight:600;letter-spacing:-.2px;color:var(--cream);flex:1}
+  .tbicon{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:var(--muted);background:var(--surface2);border:1px solid #2c2923}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#2a2110;border:1px solid rgba(212,166,58,.45);display:grid;place-items:center;color:var(--goldL);font-weight:700;font-size:13px}
+  .content{flex:1;min-height:0;padding:2px 20px 0;display:flex;flex-direction:column;overflow:hidden}
+  .nav{height:68px;flex:none;display:flex;align-items:center;justify-content:space-around;padding:4px 6px 8px;background:linear-gradient(to top,#0f0f11 72%,rgba(15,15,17,.9));border-top:1px solid rgba(212,166,58,.13);position:relative;z-index:5}
+  .nav .item{width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8E887B;font-size:9.5px;font-weight:600;letter-spacing:.1px}
+  .nav .item.active{color:var(--goldL)}
+  .nav .icwrap{width:46px;height:27px;border-radius:14px;display:grid;place-items:center}
+  .nav .item.active .icwrap{background:rgba(212,166,58,.17);box-shadow:0 0 18px -4px rgba(212,166,58,.35)}
+
+  /* ---------------------------------------------------------------- Iconos y utilidades */
+  .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+  .ic.xs{width:14px;height:14px;stroke-width:2}
+  .ic.sm{width:17px;height:17px;stroke-width:1.9}
+  .ic.lg{width:25px;height:25px;stroke-width:1.7}
+  .card{background:linear-gradient(160deg,#1b1b1f 0%,#151518 100%);border:1px solid #2b2822;border-radius:19px;padding:13px 15px;position:relative}
+  .card.gold{border-color:rgba(212,166,58,.44);background:linear-gradient(142deg,#261f11 0%,#191612 42%,#151518 100%);box-shadow:0 18px 36px -20px rgba(212,166,58,.32)}
+  .label{font-size:10.5px;font-weight:700;letter-spacing:1.55px;text-transform:uppercase;color:var(--gold)}
+  .label.plain{color:var(--muted);letter-spacing:1.3px}
+  .muted{color:var(--muted)}.dim{color:var(--dim)}.goldL{color:var(--goldL)}.gold{color:var(--gold)}
+  .row{display:flex;align-items:center}.between{justify-content:space-between}.grow{flex:1;min-width:0}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:100px;font-size:10px;font-weight:700;letter-spacing:.35px;white-space:nowrap}
+  .badge.ok{color:var(--ok);background:var(--okBg);border:1px solid rgba(76,175,122,.25)}
+  .badge.err{color:var(--err);background:var(--errBg);border:1px solid rgba(224,108,91,.25)}
+  .badge.gold{color:var(--goldL);background:rgba(212,166,58,.14);border:1px solid rgba(212,166,58,.34)}
+  .badge.origin{color:var(--muted);background:rgba(255,255,255,.025);border:1px solid #322e27;font-weight:600;letter-spacing:.2px;padding:3px 8px;font-size:9.5px}
+  .chip{padding:6px 12px;border-radius:100px;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid #2c2822;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+  .chip.sel{color:#201808;background:linear-gradient(160deg,#F0D58A,#D4A63A);border-color:transparent;font-weight:700;box-shadow:0 6px 16px -6px rgba(212,166,58,.5)}
+  .btn{height:49px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:700;letter-spacing:.1px}
+  .btn.gold{background:linear-gradient(160deg,#F3DB97 0%,#D9AD48 46%,#BE8D28 100%);color:#1a1304;box-shadow:0 16px 30px -12px rgba(212,166,58,.62),inset 0 1px 0 rgba(255,255,255,.45)}
+  .btn.ghost{background:var(--surface);border:1px solid #353027;color:var(--cream);font-size:11.5px;height:38px;border-radius:12px;font-weight:600;gap:6px}
+  .iconbtn{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--dim);background:rgba(255,255,255,.035);border:1px solid #2a2722}
+  .divider{height:1px;background:#2a2722}
+  .sec{font-size:10.5px;font-weight:700;letter-spacing:1.55px;text-transform:uppercase;color:var(--gold)}
+  .mono{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<!-- Iconos SVG (línea) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.2 9.4V21h13.6V9.4"/><path d="M9.6 21v-6.2h4.8V21"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h6M14 18h6"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.4v.02M18 14.6v.02"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9.2" cy="20" r="1.35"/><circle cx="18" cy="20" r="1.35"/><path d="M2.2 3h2.5l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.2 21c0-4 3.5-6.4 7.8-6.4s7.8 2.4 7.8 6.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.2 20.2-4.1-4.1"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5.1 7.5-9.5V6z"/><path d="m8.4 12 2.4 2.5 4.7-5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2L19.5 8.7a2.1 2.1 0 0 0-3-3L5.2 17z"/><path d="m14.7 7.5 2.8 2.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 13h9.2l.9-13"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-verified" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.7v.1"/></symbol>
+</svg>
+<div class="stage">
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <div class="wm">MS</div>
+  <div class="streak s1"></div><div class="streak s2"></div>
+  <div class="floor"></div>
+
+  <!-- Cabecera de marca -->
+  <div class="brand">
+    <div class="brandmark">MS</div>
+    <div class="branddiv"></div>
+    <div>
+      <div class="kicker">Control de tienda · Android</div>
+      <h1>Saldos y <span>Liquidaciones</span></h1>
+      <div class="sub">Inventario por prenda y ventas en efectivo, <b>100 % sin conexión</b>.</div>
+      <div class="brandchips">
+        <div class="bchip"><span class="dot"></span> Funciona offline</div>
+        <div class="bchip">Precios en USD ($)</div>
+      </div>
+    </div>
+  </div>
+  <div class="topmeta">
+    <div class="big">Vista de la aplicación</div>
+    <div class="rule"></div>
+    <div class="small">Inicio · Inventario · Ventas · Reportes</div>
+    <div class="tiny" style="margin-top:8px">MS Store &nbsp;·&nbsp; Redi Store &nbsp;·&nbsp; Una prenda, un código</div>
+  </div>
+
+  <div class="showcase">
+
+    <!-- ============================================================ 01 INICIO -->
+    <div class="ptag t1"><b>01</b><span class="line"></span> Inicio</div>
+    <div class="phone p1">
+      <div class="reflection"></div>
+      <div class="screen">
+        <div class="status"><span>9:41</span><div class="island"></div>
+          <div class="sicons">
+            <svg viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg>
+            <svg viewBox="0 0 22 15"><rect x="1" y="1" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="11" height="9" rx="1.6"/><rect x="19.3" y="5" width="2" height="5" rx="1"/></svg>
+          </div>
+        </div>
+        <div class="topbar"><div class="ms">MS</div><h2>Inicio</h2><div class="avatar">A</div></div>
+        <div class="content">
+          <div style="margin:2px 0 11px">
+            <div style="font-size:24px;font-weight:600;letter-spacing:-.4px">Hola, Administrador</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Administrador · Resumen de hoy</div>
+          </div>
+
+          <div class="card gold" style="padding:15px 16px">
+            <div class="row" style="gap:10px">
+              <div class="grow">
+                <div class="label">Ventas de hoy</div>
+                <div class="mono" style="font-size:40px;font-weight:700;color:var(--goldL);line-height:1.12;letter-spacing:-1.4px;margin-top:5px">$ 248.50</div>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:2px"><b style="color:var(--cream);font-weight:600">4 ventas</b> · 9 prendas vendidas</div>
+              </div>
+              <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(160deg,#F3DB97,#CBA03C);display:grid;place-items:center;color:#1a1304;box-shadow:0 10px 22px -8px rgba(212,166,58,.6)">
+                <svg class="ic lg"><use href="#i-cash"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="gap:9px;margin-top:9px">
+            <div class="card grow" style="padding:11px 14px">
+              <div class="label" style="font-size:9.5px">Disponibles</div>
+              <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span class="mono" style="font-size:27px;font-weight:700">128</span><span style="font-size:11px;color:var(--dim)">En stock</span></div>
+            </div>
+            <div class="card grow" style="padding:11px 14px">
+              <div class="label" style="font-size:9.5px">Vendidas</div>
+              <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span class="mono" style="font-size:27px;font-weight:700">47</span><span style="font-size:11px;color:var(--dim)">Histórico</span></div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 15px;margin-top:9px;border-color:#332d22">
+            <div class="row">
+              <div class="label grow">Caja de hoy</div>
+              <div class="badge ok" style="font-size:9px;padding:3px 8px"><svg class="ic xs"><use href="#i-check"/></svg>Cuadra</div>
+            </div>
+            <div class="mono" style="font-size:27px;font-weight:700;margin-top:3px;letter-spacing:-.6px">$ 348.50</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Fondo de caja <b style="color:var(--cream)">$ 100.00</b> + ventas de hoy <b style="color:var(--cream)">$ 248.50</b></div>
+            <div style="font-size:10.5px;color:var(--gold);margin-top:3px">Incluye el efectivo que siempre se deja en caja para dar suelto.</div>
+          </div>
+
+          <div class="sec" style="margin:12px 0 7px">Accesos rápidos</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(212,166,58,.2);display:grid;place-items:center;color:var(--goldL)"><svg class="ic sm"><use href="#i-cart"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Vender</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Cobrar prendas</div></div>
+            </div>
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--gold)"><svg class="ic sm"><use href="#i-scan"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Registrar</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Escanear etiquetas</div></div>
+            </div>
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--gold)"><svg class="ic sm"><use href="#i-verified"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Verificador</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Consultar un código</div></div>
+            </div>
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--gold)"><svg class="ic sm"><use href="#i-upload"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Importar</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Cargar Excel o CSV</div></div>
+            </div>
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--gold)"><svg class="ic sm"><use href="#i-chart"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Reportes</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Ventas y stock</div></div>
+            </div>
+            <div class="card" style="padding:9px 10px;display:flex;align-items:center;gap:9px;border-radius:15px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--gold)"><svg class="ic sm"><use href="#i-settings"/></svg></div>
+              <div><div style="font-size:13px;font-weight:600">Ajustes</div><div style="font-size:10px;color:var(--dim);margin-top:1px">Usuarios y respaldo</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="item active"><div class="icwrap"><svg class="ic sm"><use href="#i-home"/></svg></div>Inicio</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-box"/></svg></div>Inventario</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-tag"/></svg></div>Vender</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-chart"/></svg></div>Reportes</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-settings"/></svg></div>Ajustes</div>
+        </div>
+      </div>
+    </div>
+    <!-- ============================================================ 02 INVENTARIO -->
+    <div class="ptag t2"><b>02</b><span class="line"></span> Inventario</div>
+    <div class="phone p2">
+      <div class="reflection"></div>
+      <div class="screen">
+        <div class="status"><span>9:41</span><div class="island"></div>
+          <div class="sicons">
+            <svg viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg>
+            <svg viewBox="0 0 22 15"><rect x="1" y="1" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="11" height="9" rx="1.6"/><rect x="19.3" y="5" width="2" height="5" rx="1"/></svg>
+          </div>
+        </div>
+        <div class="topbar"><div class="ms">MS</div><h2>Inventario</h2><div class="tbicon"><svg class="ic sm"><use href="#i-scan"/></svg></div><div class="avatar">A</div></div>
+        <div class="content">
+          <div class="row" style="height:42px;background:var(--surface2);border:1px solid #302c25;border-radius:14px;padding:0 13px;gap:9px">
+            <svg class="ic sm dim"><use href="#i-search"/></svg>
+            <span style="flex:1;font-size:12.5px;color:var(--dim)">Buscar por código o descripción</span>
+            <svg class="ic sm gold"><use href="#i-scan"/></svg>
+          </div>
+
+          <div class="row" style="gap:6px;margin-top:9px">
+            <span class="chip sel" style="padding:5px 13px">Todos</span>
+            <span class="chip" style="padding:5px 12px">Disponibles</span>
+            <span class="chip" style="padding:5px 12px">Vendidas</span>
+            <span class="grow"></span>
+            <span class="dim" style="font-size:10.5px;display:flex;align-items:center;gap:4px"><svg class="ic xs"><use href="#i-filter"/></svg>Filtros</span>
+          </div>
+
+          <div class="row" style="gap:6px;margin-top:7px">
+            <span class="chip" style="padding:3px 9px;font-size:10px;border-color:rgba(212,166,58,.35);color:var(--goldL);background:rgba(212,166,58,.08)">Todos los orígenes</span>
+            <span class="chip" style="padding:3px 9px;font-size:10px">MS Store</span>
+            <span class="chip" style="padding:3px 9px;font-size:10px">Redi Store</span>
+          </div>
+
+          <div style="font-size:11px;color:var(--dim);margin-top:8px">128 de 175 prendas · <span style="color:var(--ok)">128 disponibles</span> · 47 vendidas</div>
+
+          <div class="row" style="gap:7px;margin-top:8px">
+            <div class="btn ghost grow"><svg class="ic sm gold"><use href="#i-scan"/></svg>Escanear entrada</div>
+            <div class="btn ghost grow"><svg class="ic sm gold"><use href="#i-upload"/></svg>Importar Excel</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
+            <!-- Prenda 1 -->
+            <div class="card" style="padding:9px 12px;border-radius:17px">
+              <div class="row" style="gap:8px">
+                <div class="grow">
+                  <div style="font-size:15px;font-weight:600;letter-spacing:-.1px">Casaca jean azul M</div>
+                  <div class="mono" style="font-size:11px;color:var(--gold);margin-top:2px;font-weight:600">Código: MS-00421</div>
+                  <div style="margin-top:5px"><span class="badge origin">MS Store</span></div>
+                </div>
+                <div style="text-align:right">
+                  <div class="mono goldL" style="font-size:16.5px;font-weight:700">$ 35.00</div>
+                  <div style="margin-top:4px"><span class="badge ok">Disponible</span></div>
+                  <div class="row" style="gap:5px;margin-top:5px;justify-content:flex-end">
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span>
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Prenda 2 -->
+            <div class="card" style="padding:9px 12px;border-radius:17px">
+              <div class="row" style="gap:8px">
+                <div class="grow">
+                  <div style="font-size:15px;font-weight:600;letter-spacing:-.1px">Blusa floral crema S</div>
+                  <div class="mono" style="font-size:11px;color:var(--gold);margin-top:2px;font-weight:600">Código: RD-00118</div>
+                  <div style="margin-top:5px"><span class="badge origin">Redi Store</span></div>
+                </div>
+                <div style="text-align:right">
+                  <div class="mono goldL" style="font-size:16.5px;font-weight:700">$ 32.00</div>
+                  <div style="margin-top:4px"><span class="badge ok">Disponible</span></div>
+                  <div class="row" style="gap:5px;margin-top:5px;justify-content:flex-end">
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span>
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Prenda 3 -->
+            <div class="card" style="padding:9px 12px;border-radius:17px">
+              <div class="row" style="gap:8px">
+                <div class="grow">
+                  <div style="font-size:15px;font-weight:600;letter-spacing:-.1px">Pantalón cargo negro 32</div>
+                  <div class="mono" style="font-size:11px;color:var(--gold);margin-top:2px;font-weight:600">Código: MS-00437</div>
+                  <div style="margin-top:5px"><span class="badge origin">MS Store</span></div>
+                </div>
+                <div style="text-align:right">
+                  <div class="mono goldL" style="font-size:16.5px;font-weight:700">$ 42.00</div>
+                  <div style="margin-top:4px"><span class="badge ok">Disponible</span></div>
+                  <div class="row" style="gap:5px;margin-top:5px;justify-content:flex-end">
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span>
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Prenda 4 (vendida) -->
+            <div class="card" style="padding:9px 12px;border-radius:17px;background:linear-gradient(160deg,#19181a,#131315)">
+              <div class="row" style="gap:8px">
+                <div class="grow">
+                  <div style="font-size:15px;font-weight:600;letter-spacing:-.1px">Vestido denim tiro alto S</div>
+                  <div class="mono" style="font-size:11px;color:var(--gold);margin-top:2px;font-weight:600">Código: RD-00092</div>
+                  <div style="margin-top:5px"><span class="badge origin">Redi Store</span></div>
+                </div>
+                <div style="text-align:right">
+                  <div class="mono" style="font-size:16.5px;font-weight:700;color:var(--muted)">$ 28.00</div>
+                  <div style="margin-top:4px"><span class="badge err">Vendida</span></div>
+                  <div class="mono" style="font-size:9px;color:var(--dim);margin-top:6px">Hoy · Venta #0042</div>
+                </div>
+              </div>
+            </div>
+            <!-- Prenda 5 -->
+            <div class="card" style="padding:9px 12px;border-radius:17px">
+              <div class="row" style="gap:8px">
+                <div class="grow">
+                  <div style="font-size:15px;font-weight:600;letter-spacing:-.1px">Polo negro cuello redondo L</div>
+                  <div class="mono" style="font-size:11px;color:var(--gold);margin-top:2px;font-weight:600">Código: MS-00440</div>
+                  <div style="margin-top:5px"><span class="badge origin">MS Store</span></div>
+                </div>
+                <div style="text-align:right">
+                  <div class="mono goldL" style="font-size:16.5px;font-weight:700">$ 22.00</div>
+                  <div style="margin-top:4px"><span class="badge ok">Disponible</span></div>
+                  <div class="row" style="gap:5px;margin-top:5px;justify-content:flex-end">
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span>
+                    <span class="iconbtn" style="width:24px;height:24px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-home"/></svg></div>Inicio</div>
+          <div class="item active"><div class="icwrap"><svg class="ic sm"><use href="#i-box"/></svg></div>Inventario</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-tag"/></svg></div>Vender</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-chart"/></svg></div>Reportes</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-settings"/></svg></div>Ajustes</div>
+        </div>
+      </div>
+    </div>
+    <!-- ============================================================ 03 NUEVA VENTA -->
+    <div class="ptag t3" style="color:var(--goldL)"><b>03</b><span class="line"></span> Nueva venta</div>
+    <div class="phone p3">
+      <div class="reflection"></div>
+      <div class="screen">
+        <div class="status"><span>9:41</span><div class="island"></div>
+          <div class="sicons">
+            <svg viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg>
+            <svg viewBox="0 0 22 15"><rect x="1" y="1" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="11" height="9" rx="1.6"/><rect x="19.3" y="5" width="2" height="5" rx="1"/></svg>
+          </div>
+        </div>
+        <div class="topbar">
+          <div class="tbicon" style="background:transparent;border-color:transparent;margin-left:-6px"><svg class="ic"><use href="#i-back"/></svg></div>
+          <h2>Nueva venta</h2>
+          <span class="badge gold"><svg class="ic xs"><use href="#i-shield"/></svg> Administrador</span>
+        </div>
+        <div class="content">
+          <!-- Escáner -->
+          <div class="row" style="height:16px;margin-bottom:5px">
+            <div class="sec grow">Escanear prendas</div>
+            <span class="chip sel" style="padding:2px 8px;font-size:9px;gap:4px"><span style="width:5px;height:5px;border-radius:50%;background:#143024"></span>Cámara encendida</span>
+          </div>
+          <div style="height:92px;border-radius:16px;position:relative;overflow:hidden;border:1px solid #3b3424;background:radial-gradient(130% 120% at 50% 15%,#202a24 0%,#0d1210 55%,#070909 100%);box-shadow:inset 0 0 38px rgba(0,0,0,.65)">
+            <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:176px;height:46px;border-radius:4px;background:linear-gradient(180deg,#ece5d3,#d8d0bc);padding:7px 10px;display:flex;align-items:stretch;gap:2px;box-shadow:0 5px 16px rgba(0,0,0,.55)">
+              <div style="flex:1;background:repeating-linear-gradient(90deg,#141414 0 2px,transparent 2px 4px,#141414 4px 7px,transparent 7px 9px,#141414 9px 10px,transparent 10px 13px,#141414 13px 17px,transparent 17px 19px)"></div>
+              <div style="width:9px;height:100%;background:repeating-linear-gradient(0deg,#141414 0 2px,transparent 2px 4px)"></div>
+            </div>
+            <div style="position:absolute;left:11px;top:9px;font-size:8.5px;letter-spacing:1.1px;color:var(--goldL);font-weight:700">ESCANEANDO · CÓDIGO 128</div>
+            <div style="position:absolute;left:22px;top:24px;width:15px;height:15px;border-left:2px solid var(--gold);border-top:2px solid var(--gold);border-top-left-radius:4px"></div>
+            <div style="position:absolute;right:22px;top:24px;width:15px;height:15px;border-right:2px solid var(--gold);border-top:2px solid var(--gold);border-top-right-radius:4px"></div>
+            <div style="position:absolute;left:22px;bottom:20px;width:15px;height:15px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);border-bottom-left-radius:4px"></div>
+            <div style="position:absolute;right:22px;bottom:20px;width:15px;height:15px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);border-bottom-right-radius:4px"></div>
+            <div style="position:absolute;left:18%;right:18%;top:61%;height:2px;background:linear-gradient(90deg,transparent,#F0D58A,transparent);box-shadow:0 0 12px 2px rgba(240,213,138,.65)"></div>
+            <div style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:9px;color:var(--muted);background:rgba(8,9,9,.65);padding:2px 9px;border-radius:20px;white-space:nowrap">Apunta al código de barras de cada prenda</div>
+          </div>
+
+          <!-- Carrito -->
+          <div class="row" style="margin-top:9px;height:16px">
+            <div class="sec grow">Carrito (3 prendas)</div>
+            <span style="font-size:10px;color:var(--err);font-weight:700;letter-spacing:.8px">VACIAR</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+            <!-- Item 1 -->
+            <div class="card" style="padding:8px 9px;border-radius:15px;display:flex;align-items:center;gap:9px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(212,166,58,.13);border:1px solid rgba(212,166,58,.24);display:grid;place-items:center;color:var(--goldL);flex:none"><svg class="ic sm"><use href="#i-tag"/></svg></div>
+              <div class="grow">
+                <div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Casaca jean azul M</div>
+                <div style="font-size:10.5px;color:var(--dim);margin-top:2px"><span class="mono" style="color:var(--gold)">MS-00421</span> &nbsp;·&nbsp; Precio final <b class="mono" style="color:var(--cream);font-size:11.5px">$ 35.00</b></div>
+              </div>
+              <div class="row" style="gap:4px"><span class="iconbtn" style="width:25px;height:25px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span><span class="iconbtn" style="width:25px;height:25px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span></div>
+            </div>
+            <!-- Item 2 (precio ajustado) -->
+            <div class="card" style="padding:8px 9px;border-radius:15px;display:flex;align-items:center;gap:9px;border-color:rgba(212,166,58,.38);background:linear-gradient(150deg,#211c13,#161518)">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(212,166,58,.22);display:grid;place-items:center;color:var(--goldL);flex:none"><svg class="ic sm"><use href="#i-tag"/></svg></div>
+              <div class="grow">
+                <div class="row" style="gap:5px"><span style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Blusa floral crema S</span><span class="badge gold" style="padding:2px 6px;font-size:8.5px;letter-spacing:.2px">Ajustado</span></div>
+                <div style="font-size:10.5px;color:var(--dim);margin-top:2px">Base <s class="mono">$ 32.00</s> &nbsp;→&nbsp; Final <b class="mono" style="color:var(--goldL);font-size:11.5px">$ 28.00</b></div>
+              </div>
+              <div class="row" style="gap:4px"><span class="iconbtn" style="width:25px;height:25px;border-radius:8px;color:var(--goldL);border-color:rgba(212,166,58,.4)"><svg class="ic xs"><use href="#i-edit"/></svg></span><span class="iconbtn" style="width:25px;height:25px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span></div>
+            </div>
+            <!-- Item 3 -->
+            <div class="card" style="padding:8px 9px;border-radius:15px;display:flex;align-items:center;gap:9px">
+              <div style="width:34px;height:34px;border-radius:11px;background:rgba(212,166,58,.13);border:1px solid rgba(212,166,58,.24);display:grid;place-items:center;color:var(--goldL);flex:none"><svg class="ic sm"><use href="#i-tag"/></svg></div>
+              <div class="grow">
+                <div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Polo negro cuello redondo L</div>
+                <div style="font-size:10.5px;color:var(--dim);margin-top:2px"><span class="mono" style="color:var(--gold)">MS-00440</span> &nbsp;·&nbsp; Precio final <b class="mono" style="color:var(--cream);font-size:11.5px">$ 22.00</b></div>
+              </div>
+              <div class="row" style="gap:4px"><span class="iconbtn" style="width:25px;height:25px;border-radius:8px"><svg class="ic xs"><use href="#i-edit"/></svg></span><span class="iconbtn" style="width:25px;height:25px;border-radius:8px;color:var(--err)"><svg class="ic xs"><use href="#i-trash"/></svg></span></div>
+            </div>
+          </div>
+
+          <!-- Pago en efectivo -->
+          <div class="card gold" style="padding:11px 14px;margin-top:10px;border-radius:19px">
+            <div class="row">
+              <div class="grow">
+                <div class="sec" style="font-size:10px">Pago en efectivo</div>
+                <div style="font-size:9.5px;letter-spacing:1.2px;color:var(--dim);font-weight:700;margin-top:3px">TOTAL A PAGAR</div>
+                <div class="mono" style="font-size:36px;font-weight:700;color:var(--goldL);line-height:1.08;letter-spacing:-1.2px">$ 85.00</div>
+              </div>
+              <div style="text-align:right;align-self:flex-end;padding-bottom:4px">
+                <div class="badge gold" style="font-size:9.5px">3 prendas</div>
+              </div>
+            </div>
+            <div class="divider" style="margin:8px 0 9px"></div>
+
+            <div style="position:relative;height:38px;border-radius:12px;border:1px solid rgba(212,166,58,.6);background:#111114;display:flex;align-items:center;padding:0 10px;gap:8px;margin-top:5px;box-shadow:0 0 0 3px rgba(212,166,58,.07)">
+              <div style="position:absolute;top:-7px;left:11px;background:#1d1810;padding:0 5px;font-size:8.5px;font-weight:700;letter-spacing:.6px;color:var(--goldL)">EFECTIVO RECIBIDO (USD)</div>
+              <svg class="ic sm gold"><use href="#i-cash"/></svg>
+              <span class="mono" style="flex:1;font-size:15px;font-weight:700;color:var(--cream)">100.00</span>
+              <span style="font-size:9.5px;color:var(--dim);font-weight:600;letter-spacing:.6px">USD</span>
+              <svg class="ic xs dim"><use href="#i-close"/></svg>
+            </div>
+
+            <div class="row" style="gap:5px;margin-top:8px">
+              <span class="chip" style="padding:5px 10px;font-size:10.5px">Exacto</span>
+              <span class="chip" style="padding:5px 10px;font-size:10.5px">$ 20</span>
+              <span class="chip" style="padding:5px 10px;font-size:10.5px">$ 50</span>
+              <span class="chip sel" style="padding:5px 11px;font-size:10.5px">$ 100</span>
+            </div>
+
+            <div class="row" style="margin-top:8px;background:var(--okBg);border:1px solid rgba(76,175,122,.22);border-radius:12px;padding:7px 11px">
+              <span style="flex:1;font-size:10px;font-weight:700;letter-spacing:1.3px;color:var(--ok)">VUELTO</span>
+              <span class="mono" style="font-size:20px;font-weight:700;color:var(--ok);letter-spacing:-.4px">$ 15.00</span>
+            </div>
+          </div>
+
+          <div class="btn gold" style="margin-top:9px;height:47px;flex:none">
+            <svg class="ic sm"><use href="#i-check"/></svg> Confirmar venta · $ 85.00
+          </div>
+          <div style="text-align:center;font-size:9.5px;color:var(--dim);margin-top:6px">El stock se descuenta al confirmar · Venta en efectivo</div>
+        </div>
+        <div class="nav">
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-home"/></svg></div>Inicio</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-box"/></svg></div>Inventario</div>
+          <div class="item active"><div class="icwrap"><svg class="ic sm"><use href="#i-tag"/></svg></div>Vender</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-chart"/></svg></div>Reportes</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-settings"/></svg></div>Ajustes</div>
+        </div>
+      </div>
+    </div>
+    <!-- ============================================================ 04 REPORTES -->
+    <div class="ptag t4"><b>04</b><span class="line"></span> Reportes</div>
+    <div class="phone p4">
+      <div class="reflection"></div>
+      <div class="screen">
+        <div class="status"><span>9:41</span><div class="island"></div>
+          <div class="sicons">
+            <svg viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg>
+            <svg viewBox="0 0 22 15"><rect x="1" y="1" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="11" height="9" rx="1.6"/><rect x="19.3" y="5" width="2" height="5" rx="1"/></svg>
+          </div>
+        </div>
+        <div class="topbar"><div class="ms">MS</div><h2>Reportes</h2><div class="tbicon"><svg class="ic sm"><use href="#i-chart"/></svg></div><div class="avatar">A</div></div>
+        <div class="content">
+          <div style="font-size:10.5px;color:var(--muted);line-height:1.35">Resumen en dólares (USD) con los datos guardados en este celular. Se actualiza automáticamente.</div>
+
+          <!-- Ventas por período -->
+          <div class="card" style="padding:11px 14px;margin-top:7px;border-radius:18px">
+            <div class="row">
+              <div class="label grow">Ventas por período</div>
+              <span class="badge origin" style="font-size:8.5px;padding:2px 7px">USD</span>
+            </div>
+            <!-- Hoy -->
+            <div style="margin-top:7px">
+              <div class="row">
+                <div class="grow"><div style="font-size:12.5px;font-weight:600">Hoy</div><div style="font-size:9.5px;color:var(--dim);margin-top:1px">4 ventas · 9 prendas</div></div>
+                <div class="mono goldL" style="font-size:16.5px;font-weight:700">$ 248.50</div>
+              </div>
+              <div style="height:3px;border-radius:3px;background:#29251e;margin-top:5px"><div style="width:28%;height:100%;border-radius:3px;background:linear-gradient(90deg,#D4A63A,#F0D58A)"></div></div>
+            </div>
+            <!-- Semana -->
+            <div style="margin-top:7px">
+              <div class="row">
+                <div class="grow"><div style="font-size:12.5px;font-weight:600">Esta semana</div><div style="font-size:9.5px;color:var(--dim);margin-top:1px">21 ventas · 46 prendas</div></div>
+                <div class="mono" style="font-size:15.5px;font-weight:600">$ 1,284.00</div>
+              </div>
+              <div style="height:3px;border-radius:3px;background:#29251e;margin-top:5px"><div style="width:47%;height:100%;border-radius:3px;background:linear-gradient(90deg,#8C6A1E,#D4A63A)"></div></div>
+            </div>
+            <!-- Mes -->
+            <div style="margin-top:7px">
+              <div class="row">
+                <div class="grow"><div style="font-size:12.5px;font-weight:600">Este mes</div><div style="font-size:9.5px;color:var(--dim);margin-top:1px">78 ventas · 165 prendas</div></div>
+                <div class="mono" style="font-size:15.5px;font-weight:600">$ 4,920.50</div>
+              </div>
+              <div style="height:3px;border-radius:3px;background:#29251e;margin-top:5px"><div style="width:70%;height:100%;border-radius:3px;background:linear-gradient(90deg,#8C6A1E,#D4A63A)"></div></div>
+            </div>
+            <!-- Histórico -->
+            <div style="margin-top:7px">
+              <div class="row">
+                <div class="grow"><div style="font-size:12.5px;font-weight:600;color:var(--goldL)">Histórico (total)</div><div style="font-size:9.5px;color:var(--dim);margin-top:1px">196 ventas · 410 prendas</div></div>
+                <div class="mono goldL" style="font-size:17px;font-weight:700">$ 12,480.00</div>
+              </div>
+              <div style="height:3px;border-radius:3px;background:#29251e;margin-top:5px"><div style="width:100%;height:100%;border-radius:3px;background:linear-gradient(90deg,#8C6A1E,#D4A63A 55%,#F0D58A)"></div></div>
+            </div>
+            <div style="font-size:9px;color:var(--dim);margin-top:6px">La semana empieza el lunes. Totales según precios finales de venta.</div>
+          </div>
+
+          <!-- Gráfico semanal -->
+          <div class="card" style="padding:10px 14px 8px;margin-top:7px;border-radius:18px">
+            <div class="row">
+              <div class="label grow">Últimos 7 días</div>
+              <div class="mono" style="font-size:11px;color:var(--muted)">Total <b class="goldL">$ 465.00</b></div>
+            </div>
+            <div style="position:relative;height:82px;margin-top:7px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 5px;background:repeating-linear-gradient(to top,transparent 0 26px,rgba(255,255,255,.045) 26px 27px)">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:28px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#5a4518,#8C6A1E)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">L</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:43px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8C6A1E,#D4A63A)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">M</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:35px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#6f561f,#B58B2F)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">X</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:54px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8C6A1E,#D4A63A)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">J</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:46px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8C6A1E,#D4A63A)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">V</span></div>
+              <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:34px">
+                <div style="position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:#F0D58A;color:#1c1405;font-size:8.5px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap">$ 118.50</div>
+                <div style="width:24px;height:64px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#D4A63A,#F0D58A);box-shadow:0 0 18px -2px rgba(240,213,138,.55)"></div><span style="font-size:8.5px;color:var(--goldL);font-weight:700">S</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:34px"><div style="width:24px;height:40px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8C6A1E,#D4A63A)"></div><span style="font-size:8.5px;color:var(--dim);font-weight:600">D</span></div>
+            </div>
+          </div>
+
+          <!-- Caja de hoy -->
+          <div class="card gold" style="padding:10px 14px;margin-top:7px;border-radius:18px">
+            <div class="row">
+              <div class="grow">
+                <div class="label" style="font-size:10px">Caja de hoy</div>
+                <div class="mono goldL" style="font-size:27px;font-weight:700;line-height:1.12;letter-spacing:-.7px;margin-top:2px">$ 348.50</div>
+              </div>
+              <div style="align-self:flex-start;margin-top:2px"><span class="badge gold" style="font-size:8.5px;padding:4px 9px">AL CIERRE DEL DÍA</span></div>
+            </div>
+            <div class="divider" style="margin:7px 0 6px;background:rgba(212,166,58,.2)"></div>
+            <div class="row between" style="font-size:10.5px"><span class="muted">Fondo de caja (suelto base)</span><span class="mono" style="color:var(--cream);font-weight:600">$ 100.00</span></div>
+            <div class="row between" style="font-size:10.5px;margin-top:3px"><span class="muted">Ventas en efectivo de hoy</span><span class="mono" style="color:var(--cream);font-weight:600">$ 248.50</span></div>
+          </div>
+
+          <!-- Stock por origen -->
+          <div class="card" style="padding:10px 14px;margin-top:7px;border-radius:18px">
+            <div class="row">
+              <div class="label grow">Stock por origen</div>
+              <div style="font-size:9.5px;color:var(--dim)">175 prendas registradas</div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div class="grow"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--goldL);margin-right:6px"></span><span style="font-size:12px;font-weight:600">MS Store</span></div>
+              <span style="font-size:11px;color:var(--ok);font-weight:600">86 disponibles</span>
+              <span style="font-size:11px;color:var(--dim);margin-left:9px">29 vendidas</span>
+            </div>
+            <div class="row" style="margin-top:6px">
+              <div class="grow"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#9C8862;margin-right:6px"></span><span style="font-size:12px;font-weight:600">Redi Store</span></div>
+              <span style="font-size:11px;color:var(--ok);font-weight:600">42 disponibles</span>
+              <span style="font-size:11px;color:var(--dim);margin-left:9px">18 vendidas</span>
+            </div>
+            <div class="divider" style="margin:7px 0 6px"></div>
+            <div class="row between"><span class="label plain" style="font-size:9px">Total de prendas</span><span style="font-size:11px"><b class="goldL">128 disponibles</b> <span class="dim">· 47 vendidas</span></span></div>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-home"/></svg></div>Inicio</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-box"/></svg></div>Inventario</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-tag"/></svg></div>Vender</div>
+          <div class="item active"><div class="icwrap"><svg class="ic sm"><use href="#i-chart"/></svg></div>Reportes</div>
+          <div class="item"><div class="icwrap"><svg class="ic sm"><use href="#i-settings"/></svg></div>Ajustes</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /showcase -->
+
+  <div class="barcodeDeco">
+    <i style="width:2px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:2px"></i><i style="width:5px"></i><i style="width:2px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:2px"></i><i style="width:5px"></i><i style="width:2px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:2px"></i>
+  </div>
+  <div style="position:absolute;left:276px;bottom:54px;z-index:55">
+    <div style="font-family:Georgia,serif;font-size:19px;color:var(--goldL);letter-spacing:.3px">MS Saldos y Liquidaciones</div>
+    <div style="font-size:12.5px;color:var(--dim);letter-spacing:1.6px;text-transform:uppercase;margin-top:4px">Vista promocional de la interfaz · Datos de ejemplo · Precios en USD</div>
+  </div>
+  <div style="position:absolute;right:112px;bottom:58px;z-index:55;text-align:right">
+    <div style="font-size:12.5px;color:var(--dim);letter-spacing:1.8px;text-transform:uppercase">Una prenda · Un código · Una venta</div>
+    <div style="font-size:13px;color:var(--gold);margin-top:5px;letter-spacing:.4px">Negro &nbsp;·&nbsp; Dorado &nbsp;·&nbsp; Crema</div>
+  </div>
+
+  <div class="vignette"></div>
+  <div class="grain"></div>
+</div>
+</body>
+</html>
