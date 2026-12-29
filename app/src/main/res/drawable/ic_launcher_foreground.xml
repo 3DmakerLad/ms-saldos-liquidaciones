@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Foreground del ícono adaptativo: monograma "MS" dorado dibujado con trazos.
+  Zona segura del ícono adaptativo: 66dp de diámetro centrados en el lienzo de 108dp.
+  TODO: reemplazar por el logo real en vector cuando esté disponible (o usar logo_ms.png con <bitmap>).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Letra M -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35,67 L35,42 L45.5,57 L56,42 L56,67"
+        android:strokeColor="#F0D58A"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Letra S -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M72.5,46.5 C70.5,42.5 59,41.5 59,48 C59,55 72.5,51.5 72.5,60 C72.5,66.5 60,66.5 57,62"
+        android:strokeColor="#D4A63A"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subrayado dorado -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40,74 L69,74"
+        android:strokeColor="#D4A63A"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+</vector>

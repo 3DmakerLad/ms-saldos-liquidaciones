@@ -1,0 +1,9 @@
+<resources>
+    <!-- Paleta de marca "MS Saldos y Liquidaciones": negro + dorado + crema -->
+    <color name="ms_black">#FF0B0B0C</color>
+    <color name="ms_surface">#FF17171A</color>
+    <color name="ms_gold">#FFD4A63A</color>
+    <color name="ms_gold_light">#FFF0D58A</color>
+    <color name="ms_cream">#FFF5EFE0</color>
+    <color name="ic_launcher_background">#FF0B0B0C</color>
+</resources>

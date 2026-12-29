@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">MS Saldos y Liquidaciones</string>
+    <string name="app_tagline">Saldos y Liquidaciones</string>
+    <string name="app_subtitle">Control de inventario y ventas · Funciona sin internet</string>
+
+    <!-- Orígenes de la ropa -->
+    <string name="origin_ms_store">MS Store</string>
+    <string name="origin_redi_store">Redi Store</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rutas que la app podrá compartir con FileProvider (reportes/respaldos, Fase E). -->
+<paths>
+    <cache-path name="reportes" path="reportes/" />
+    <files-path name="respaldos" path="respaldos/" />
+</paths>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup de Android (API 26-30): se excluye la base de datos y las preferencias
+  para que la única fuente de restauración sea el respaldo controlado de la app
+  (Configuración → Respaldo local). Evita restaurar un estado viejo sin avisar.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

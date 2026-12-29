@@ -1,0 +1,11 @@
+<resources>
+    <!-- La marca es de tema oscuro; se mantiene igual en modo noche. -->
+    <style name="Theme.MSSaldos" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ms_black</item>
+        <item name="android:colorBackground">@color/ms_black</item>
+        <item name="android:statusBarColor">@color/ms_black</item>
+        <item name="android:navigationBarColor">@color/ms_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
