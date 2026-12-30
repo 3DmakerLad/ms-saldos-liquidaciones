@@ -6,6 +6,8 @@ data class Product(
     val code: String,
     val description: String,
     val basePriceCents: Long,
+    /** Costo de compra de la prenda (0 = no registrado). Sirve para estimar la ganancia al vender. */
+    val costCents: Long = 0L,
     val origin: Origin,
     val status: ProductStatus,
     val entryAt: Long,

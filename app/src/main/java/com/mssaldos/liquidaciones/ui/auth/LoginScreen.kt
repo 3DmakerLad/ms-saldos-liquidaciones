@@ -216,33 +216,6 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(MsSpacing.lg))
 
-            MsCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(MsSpacing.md)
-            ) {
-                SectionLabel(text = "Credenciales de prueba")
-                Spacer(modifier = Modifier.height(MsSpacing.xs))
-                Text(
-                    text = "Administrador:  admin / admin123",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Empleado:  empleado / empleado123",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(MsSpacing.xs))
-                Text(
-                    text = "Solo para probar la app. Cambia las contraseñas en Ajustes → Usuarios.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(MsSpacing.lg))
-
             Text(
                 text = stringResource(id = R.string.app_subtitle),
                 style = MaterialTheme.typography.bodySmall,

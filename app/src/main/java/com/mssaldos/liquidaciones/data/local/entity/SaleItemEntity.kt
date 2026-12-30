@@ -1,5 +1,6 @@
 package com.mssaldos.liquidaciones.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -8,7 +9,8 @@ import com.mssaldos.liquidaciones.domain.model.Origin
 
 /**
  * Detalle de una venta: una fila por prenda vendida.
- * Guarda precio base y precio final; si el precio se ajustó al vender, registra quién lo cambió.
+ * Guarda precio base, precio final y el costo que tenía la prenda al vender; si el precio se
+ * ajustó, registra quién lo cambió.
  */
 @Entity(
     tableName = "sale_items",
@@ -41,6 +43,8 @@ data class SaleItemEntity(
     val origin: Origin,
     val basePriceCents: Long,
     val salePriceCents: Long,
+    /** Costo de compra de la prenda al momento de la venta (0 = no registrado). */
+    @ColumnInfo(defaultValue = "0") val costCents: Long = 0L,
     val priceChanged: Boolean,
     val priceChangedByUserId: Long? = null,
     val priceChangedByName: String? = null

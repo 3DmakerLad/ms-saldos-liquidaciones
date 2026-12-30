@@ -53,6 +53,18 @@ interface SaleDao {
     @Query("SELECT COALESCE(SUM(totalCents), 0) FROM sales")
     fun observeTotalSalesCents(): Flow<Long>
 
+    /** Anula una venta completada y registra quién lo hizo, cuándo y por qué. Devuelve filas afectadas. */
+    @Query(
+        "UPDATE sales SET status = 'VOIDED', voidedAt = :voidedAt, voidedByName = :voidedByName, " +
+            "voidReason = :voidReason WHERE id = :saleId AND status = 'COMPLETED'"
+    )
+    suspend fun markVoided(
+        saleId: Long,
+        voidedAt: Long,
+        voidedByName: String,
+        voidReason: String
+    ): Int
+
     @Query("DELETE FROM sale_items")
     suspend fun deleteAllItems()
 

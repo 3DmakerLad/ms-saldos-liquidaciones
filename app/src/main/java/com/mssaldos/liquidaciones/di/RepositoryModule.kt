@@ -2,11 +2,13 @@ package com.mssaldos.liquidaciones.di
 
 import com.mssaldos.liquidaciones.data.repository.AuthRepositoryImpl
 import com.mssaldos.liquidaciones.data.repository.BackupRepositoryImpl
+import com.mssaldos.liquidaciones.data.repository.CashCountRepositoryImpl
 import com.mssaldos.liquidaciones.data.repository.ProductRepositoryImpl
 import com.mssaldos.liquidaciones.data.repository.SaleRepositoryImpl
 import com.mssaldos.liquidaciones.data.repository.SettingsRepositoryImpl
 import com.mssaldos.liquidaciones.domain.repository.AuthRepository
 import com.mssaldos.liquidaciones.domain.repository.BackupRepository
+import com.mssaldos.liquidaciones.domain.repository.CashCountRepository
 import com.mssaldos.liquidaciones.domain.repository.ProductRepository
 import com.mssaldos.liquidaciones.domain.repository.SaleRepository
 import com.mssaldos.liquidaciones.domain.repository.SettingsRepository
@@ -32,6 +34,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSaleRepository(impl: SaleRepositoryImpl): SaleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCashCountRepository(impl: CashCountRepositoryImpl): CashCountRepository
 
     @Binds
     @Singleton

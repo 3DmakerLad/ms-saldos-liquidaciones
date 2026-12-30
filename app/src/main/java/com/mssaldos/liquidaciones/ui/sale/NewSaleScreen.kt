@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NoPhotography
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mssaldos.liquidaciones.domain.model.Money
+import com.mssaldos.liquidaciones.domain.model.PaymentMethod
 import com.mssaldos.liquidaciones.domain.model.Sale
 import com.mssaldos.liquidaciones.domain.model.SaleDraftItem
 import com.mssaldos.liquidaciones.domain.model.User
@@ -244,8 +246,22 @@ fun NewSaleScreen(
                     modifier = Modifier.fillMaxWidth(),
                     borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
                 ) {
-                    SectionLabel(text = "Pago en efectivo")
+                    SectionLabel(text = "Forma de pago")
                     Spacer(modifier = Modifier.height(MsSpacing.sm))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(MsSpacing.sm)
+                    ) {
+                        PaymentMethod.entries.forEach { method ->
+                            MsChoiceChip(
+                                text = if (method == PaymentMethod.CASH) "Efectivo" else "Transferencia",
+                                selected = state.paymentMethod == method,
+                                onClick = { viewModel.onPaymentMethodChange(method) }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(MsSpacing.md))
 
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -274,8 +290,32 @@ fun NewSaleScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(MsSpacing.md))
 
-                    OutlinedTextField(
-                        value = state.cashText,
+                    if (!state.isCash) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MsGoldContainer, RoundedCornerShape(14.dp))
+                                .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountBalance,
+                                contentDescription = null,
+                                tint = MsGoldLight,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(MsSpacing.sm))
+                            Text(
+                                text = "Cobro por transferencia: no se pide efectivo ni se calcula vuelto. " +
+                                    "Confirma solo cuando verifiques que el dinero llegó a la cuenta. " +
+                                    "Esta venta no suma al efectivo esperado en caja.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MsGoldLight
+                            )
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = state.cashText,
                         onValueChange = viewModel::onCashChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Efectivo recibido (USD)") },
@@ -387,12 +427,19 @@ fun NewSaleScreen(
                             }
                         }
                     }
+                    }
 
                     Spacer(modifier = Modifier.height(MsSpacing.sm))
                     Text(
-                        text = "Fondo de caja para dar suelto: ${Money.format(state.cashFundCents)}. " +
-                            "Si confirmas esta venta, el efectivo esperado en caja será " +
-                            "${Money.format(state.expectedCashAfterSaleCents)} (fondo + venta).",
+                        text = if (state.isCash) {
+                            "Fondo de caja para dar suelto: ${Money.format(state.cashFundCents)}. " +
+                                "Si confirmas esta venta, el efectivo esperado en caja será " +
+                                "${Money.format(state.expectedCashAfterSaleCents)} (fondo + venta)."
+                        } else {
+                            "Fondo de caja: ${Money.format(state.cashFundCents)}. El efectivo esperado en caja " +
+                                "sigue siendo ${Money.format(state.expectedCashAfterSaleCents)} porque la transferencia " +
+                                "no entra al efectivo de caja."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -669,23 +716,32 @@ private fun SaleCompletedDialog(
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SaleSummaryRow("Total cobrado", Money.format(sale.totalCents), MaterialTheme.colorScheme.onSurface)
-                SaleSummaryRow("Efectivo recibido", Money.format(sale.cashReceivedCents), MaterialTheme.colorScheme.onSurface)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MsGoldContainer, RoundedCornerShape(14.dp))
-                        .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SaleSummaryRow("Forma de pago", sale.paymentMethod.label, MaterialTheme.colorScheme.onSurface)
+                if (sale.isCash) {
+                    SaleSummaryRow("Efectivo recibido", Money.format(sale.cashReceivedCents), MaterialTheme.colorScheme.onSurface)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MsGoldContainer, RoundedCornerShape(14.dp))
+                            .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "VUELTO ENTREGADO",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MsGoldLight,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = Money.format(sale.changeCents),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MsGoldLight
+                        )
+                    }
+                } else {
                     Text(
-                        text = "VUELTO ENTREGADO",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MsGoldLight,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = Money.format(sale.changeCents),
-                        style = MaterialTheme.typography.headlineSmall,
+                        text = "Cobro por transferencia verificado. Esta venta no suma al efectivo esperado en caja.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MsGoldLight
                     )
                 }

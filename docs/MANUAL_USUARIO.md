@@ -1,6 +1,6 @@
 # MS Saldos y Liquidaciones — Manual de Usuario Completo
 
-## 📱 Versión: v1.0.0 | 🌐 Idioma: Español | 📅 Actualizado: 29/12/2026
+## 📱 Versión: v1.1.0 | 🌐 Idioma: Español | 📅 Actualizado: 30/12/2026
 
 <img src="https://raw.githubusercontent.com/darlock777/ms-saldos-liquidaciones/main/docs/presentacion/mockup_angulos_app.png" alt="Vista promocional de MS Saldos y Liquidaciones - 4 celulares en ángulos mostrando Inicio, Inventario, Nueva venta y Reportes" width="100%" style="margin:12px 0;border-radius:8px">
 
@@ -10,9 +10,9 @@
 
 ## 🔐 1. Inicio de Sesión
 
-La app siempre arranca en la pantalla de **Login**. No hay acceso sin iniciar sesión.
+La app siempre arranca con una **animación de inicio** breve (~2 segundos: anillo dorado girando y monograma MS) y luego muestra la pantalla de **Login**. No hay acceso sin iniciar sesión. El login **no muestra** usuarios, contraseñas ni credenciales de prueba.
 
-### Credenciales iniciales (pruebas)
+### Credenciales iniciales (solo para el administrador)
 
 | Usuario | Contraseña | Rol | Qué puede hacer |
 |---|---|---|---|
@@ -72,15 +72,16 @@ La app siempre arranca en la pantalla de **Login**. No hay acceso sin iniciar se
 ### 3.1 Dashboard (Inicio)
 Al entrar, ves el resumen de hoy:
 
-- **Ventas de hoy:** monto total cobrado en efectivo (suma de precios finales).
+- **Ventas de hoy:** monto total de las ventas completadas de hoy (efectivo + transferencia), con desglose de **efectivo** y **transferencia**.
 - **Stock disponible:** número de prendas con status `Disponible`.
 - **Vendidas (histórico):** total de prendas vendidas (desde que se usa la app).
-- **Caja de hoy:** **Fondo de caja + Ventas en efectivo de hoy** = efectivo esperado en caja al cerrar.
+- **Caja de hoy:** **Fondo de caja + Ventas en efectivo de hoy** = efectivo esperado en caja al cerrar. Las **transferencias** se muestran como aviso y **no suman** a la caja.
 - **Accesos rápidos:** Vender · Registrar entrada · Verificador (para admin también: Importar Excel · Reportes · Configuración).
 
 **KPIs en la tarjeta "Caja de hoy":**
 ```
-Fondo de caja $100.00  +  Ventas de hoy $248.50  =  Efectivo esperado $348.50
+Fondo de caja $100.00  +  Ventas en efectivo de hoy $248.50  =  Efectivo esperado $348.50
+Transferencias de hoy: $120.00 (no entran a la caja de efectivo)
 ```
 *Incluye el efectivo que siempre se deja en caja para dar suelto.*
 
@@ -88,13 +89,16 @@ Fondo de caja $100.00  +  Ventas de hoy $248.50  =  Efectivo esperado $348.50
 Ver y gestionar las prendas registradas.
 
 - **Buscar:** escribir código o descripción.
-- **Filtros:** Todos los orígenes / MS Store / Redi Store.
-- **Lista de prendas:** cada una muestra código, descripción, precio, origen y status.
-- **Acciones admin (solo si es Admin y prenda no vendida):**
-  - *Escanear entrada:* abrir cámara o usar lector Bluetooth para registrar una prenda nueva.
-  - *Importar Excel:* cargar un archivo con varias prendas a la vez (ver sección 4.3).
-  - *Editar:* cambiar descripción o precio base de la prenda.
-  - *Eliminar:* borrar prenda (solo si status = `AVAILABLE`, nunca vendida).
+- **Filtros:** Todos los orígenes / MS Store / Redi Store y estado (Todas / Disponibles / Vendidas).
+- **Ordenar:** Recientes · Precio mayor · Precio menor · A - Z.
+- **Lista de prendas:** cada una muestra código, descripción, precio, origen y status. Si tiene costo registrado, muestra **Costo** y **Ganancia estimada**.
+- **Acciones:**
+  - *Escanear entrada:* abrir cámara o usar lector Bluetooth para registrar una prenda nueva (incluye **costo de compra opcional**).
+  - *Importar Excel:* cargar un archivo con varias prendas a la vez (ver sección 3.7).
+  - *Imprimir etiquetas PDF:* genera un PDF A4 con las prendas **disponibles** que coinciden con los filtros actuales; cada etiqueta trae descripción, precio, **código de barras Code 128** y el código en texto. Se guarda con el selector de archivos de Android.
+  - *Ver historial de precios:* lista los cambios de **precio base** y **costo** (quién, cuándo, valor anterior → nuevo, y si fue edición, costo o ajuste al vender).
+  - *Editar (solo Admin):* cambiar descripción, precio base, origen y costo.
+  - *Eliminar (solo Admin):* borrar prenda (solo si status = `AVAILABLE`, nunca vendida).
 
 ### 3.3 Nueva venta (Vender)
 
@@ -106,18 +110,16 @@ Ver y gestionar las prendas registradas.
    - En el carrito, pulsa **Cambiar precio** sobre una prenda.
    - Se guardan: precio base, precio final, **quién lo cambió** (nombre + rol).
    - Si vuelves a escribir el precio base, la prenda deja de figurar como "ajustada".
-4. **Pago en efectivo:**
-   - Escribe el **efectivo recibido** (USD) o usa los botones **Exacto**, **$20**, **$50**, **$100**.
-   - La app muestra automáticamente:
-     - **Total a pagar** (suma de precios finales del carrito).
-     - **Vuelto** (si el recibido > total).
-     - **Falta por cubrir** (si el recibido < total).
+4. **Forma de pago:** elige **Efectivo** o **Transferencia**.
+   - **Efectivo:** escribe el **efectivo recibido** (USD) o usa los botones **Exacto**, **$20**, **$50**, **$100**. La app muestra **Total a pagar**, **Vuelto** (si el recibido > total) y **Falta por cubrir** (si el recibido < total).
+   - **Transferencia:** se ocultan el efectivo recibido, los botones rápidos y el vuelto; aparece un aviso dorado indicando que **no suma a la caja**. El pie muestra el total de la venta y el efectivo esperado en caja no cambia.
 5. **Confirmar venta:**
    - Se ejecuta en una **transacción Room**: se revalida que cada prenda siga `Disponible`, se crea la venta y sus detalles, y se marcan como `Vendidas` (stock descontado).
    - Si alguna prenda ya no está disponible, la operación se **cancela completa** y se muestra el motivo; **no se cobra nada**.
-   - Al terminar: se muestra resumen con vuelto entregado y el carrito queda vacío para la siguiente venta.
+   - Se guarda también el **costo** de cada prenda al momento de vender (para la ganancia) y los ajustes de precio en el historial.
+   - Al terminar: se muestra resumen con forma de pago y vuelto (si fue en efectivo); el carrito queda vacío y la forma de pago vuelve a **Efectivo** para la siguiente venta.
 
-> **Solo efectivo.** No se registran costos ni ganancias: solo precio base y precio final.
+> **Efectivo y transferencia** son las dos formas de pago. Solo las ventas en efectivo suman al efectivo esperado en caja. El costo es opcional: si una prenda no tiene costo, no se incluye en la ganancia.
 
 ### 3.4 Verificador de códigos
 - Escanea o escribe un código.
@@ -128,11 +130,17 @@ Ver y gestionar las prendas registradas.
 - Sirve para consultar cualquier prenda sin necesidad de entrar al inventario.
 
 ### 3.5 Reportes (solo Administrador)
-- **Ventas por período:** hoy, esta semana (lunes a hoy), este mes (día 1 a hoy), histórico. Con ventas count y prendas count.
-- **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = efectivo esperado.
+- **Compartir resumen:** envía el resumen del día como texto (WhatsApp u otra app).
+- **Exportar CSV:** guarda el detalle de **todas** las ventas (incluidas las anuladas, con su motivo) compatible con Excel.
+- **Ventas por período:** hoy, esta semana (lunes a hoy), este mes (día 1 a hoy), histórico. Con cantidad de ventas, prendas y desglose de **efectivo / transferencia**.
+- **Métodos de pago:** efectivo y transferencia, hoy e histórico.
+- **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = efectivo esperado. Muestra también las transferencias de hoy (no van a caja).
+- **Arquear caja (contar efectivo):** escribe el efectivo contado y una observación opcional; la app indica **cuadra exacto**, **sobrante** o **faltante**. Queda en el **Historial de arqueos** con fecha, quién contó, esperado, contado y nota. Arquear no modifica el efectivo esperado.
+- **Ganancia estimada:** ganancia de hoy e histórica = precio final − costo, solo en prendas con costo registrado; muestra cuántas prendas vendidas tienen costo.
 - **Stock por origen:** disponibles y vendidas por MS Store y Redi Store, y total.
 - **Ventas por origen (histórico):** total facturado y prendas vendidas por cada origen.
-- **Prendas vendidas:** listado de las últimas ventas (máx. 100, más recientes primero) con precio final, base si fue ajustado, origen, fecha/hora, vendedor. Los totales incluyen **todas** las ventas aunque la lista esté limitada a 100.
+- **Ventas (anular):** últimas 30 ventas con forma de pago, vendedor y botón **Anular**. Solo el administrador puede anular; se exige un **motivo**. La venta queda como **ANULADA** (con quién y cuándo), las prendas vuelven a estar **Disponibles** y la venta deja de sumar a totales, caja y ganancia. Las anuladas no se borran.
+- **Prendas vendidas:** listado de las últimas ventas (máx. 100, más recientes primero) con precio final, base si fue ajustado, origen, fecha/hora, vendedor, forma de pago, costo y ganancia (si tiene costo). Incluye **búsqueda** por código, descripción o vendedor. Los totales incluyen **todas** las ventas aunque la lista esté limitada a 100.
 
 ### 3.6 Ajustes (solo Administrador)
 - **Fondo de caja (suelto):** consultar y guardar el monto base en USD. Siempre queda en caja para dar vuelto.
@@ -142,8 +150,8 @@ Ver y gestionar las prendas registradas.
   - **Cambiar contraseña:** usuario actualiza su propia clave (PBKDF2-HMAC-SHA256, 120k iteraciones).
   - **Activar/desactivar:** no se puede desactivar al propio usuario ni dejar la app sin al menos un admin activo.
 - **Respaldo local:**
-  - **Exportar respaldo (JSON):** selector de archivos Android (SAF). Nombre sugerido: `ms_saldos_respaldo_AAAAMMDD_HHMM.json`. Incluye usuarios (hashes), prendas, ventas, detalle y fondo de caja.
-  - **Importar respaldo:** elegir un JSON exportado. Valida y reemplaza **todo** (prendas, ventas, usuarios) en transacción. Si no tiene admin activo, no cambia nada. Al terminar, cierra sesión para ingresar con usuario del respaldo.
+  - **Exportar respaldo (JSON):** selector de archivos Android (SAF). Nombre sugerido: `ms_saldos_respaldo_AAAAMMDD_HHMM.json`. Incluye usuarios (hashes), prendas (con costo), ventas (forma de pago, estado/anulación), detalle, fondo de caja, arqueos e historial de precios.
+  - **Importar respaldo:** elegir un JSON exportado. Valida y reemplaza **todo** (prendas, ventas, usuarios, arqueos e historial) en transacción. Acepta también respaldos de la versión 1.0.x (sin los campos nuevos: se toman como efectivo, completadas y costo 0). Si no tiene admin activo, no cambia nada. Al terminar, cierra sesión para ingresar con usuario del respaldo.
   - **Copia automática diaria:** WorkManager crea un respaldo cada 24 h en `files/respaldos/auto_ultimo.json`. En Ajustes se ve cuándo fue la última y se puede restaurar (cierra sesión).
   - **Historial:** últimos 10 movimientos (exportado/importado, archivo, tamaño, fecha, usuario).
 - **Acerca de:** versión de la app y moneda.
@@ -283,7 +291,11 @@ La app no depende de estos archivos; son solo de referencia visual.
 ## ⚠️ 6. Limitaciones y Consideraciones
 
 - **Sin internet:** la app funciona 100 % offline. No envía datos a ningun servidor.
-- **Solo efectivo:** todas las ventas son en efectivo; no hay tarjetas, transferencias ni pagos electrónicos.
+- **Formas de pago:** efectivo y transferencia (sin conciliación bancaria); no hay tarjeta, pagos mixtos ni crédito.
+- **Anulaciones:** se anula la venta completa (no por prenda suelta) y la venta anulada queda en el historial; no se borra.
+- **Ganancia:** solo se calcula en prendas con costo registrado.
+- **Firma del APK:** el APK de los Releases es debug; la firma propia de release está pendiente.
+- **Google Drive:** la copia automática a la nube queda para la Fase 2; por ahora el respaldo es local y manual.
 - **Sin facturación:** no se emiten comprobantes electrónicos, no hay impuestos, no hay integración con SUNAT u otros servicios tributarios.
 - **Una prenda = un código único:** cada prenda tiene un código de barras alfanumérico de longitud variable (Code 128 recomendado para imprimir).
 - **Cambio de precio registrado:** tanto admin como empleado pueden fijar un precio final distinto al vender; queda registrado quién lo hizo y el precio base original.
@@ -318,8 +330,8 @@ La app no depende de estos archivos; son solo de referencia visual.
 ## 📥 9. Enlaces de Interés
 
 - **Repositorio fuente:** https://github.com/darlock777/ms-saldos-liquidaciones
-- **Descargar APK debug:** https://github.com/darlock777/ms-saldos-liquidaciones/releases/download/v1.0.0/ms-saldos-liquidaciones-v1.0.0.apk
-- **Ver releases:** https://github.com/darlock777/ms-saldos-liquidaciones/releases/tag/v1.0.0
+- **Descargar APK debug:** https://github.com/darlock777/ms-saldos-liquidaciones/releases/latest
+- **Ver releases:** https://github.com/darlock777/ms-saldos-liquidaciones/releases
 - **Manual técnico (CONTEXTO.md):** docs/CONTEXTO.md del repositorio
 - **Imagen promocional:** docs/presentacion/mockup_angulos_app.png
 

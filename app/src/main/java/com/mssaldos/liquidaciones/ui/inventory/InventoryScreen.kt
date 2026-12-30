@@ -1,5 +1,8 @@
 package com.mssaldos.liquidaciones.ui.inventory
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +24,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UploadFile
@@ -38,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,12 +64,16 @@ import com.mssaldos.liquidaciones.ui.components.MsConfirmDialog
 import com.mssaldos.liquidaciones.ui.components.MsSecondaryButton
 import com.mssaldos.liquidaciones.ui.components.OriginBadge
 import com.mssaldos.liquidaciones.ui.components.ProductStatusBadge
+import com.mssaldos.liquidaciones.ui.components.SectionLabel
 import com.mssaldos.liquidaciones.ui.components.msTextFieldColors
+import com.mssaldos.liquidaciones.ui.labels.LabelPdf
 import com.mssaldos.liquidaciones.ui.navigation.MsRoutes
 import com.mssaldos.liquidaciones.ui.navigation.SecondaryScaffold
 import com.mssaldos.liquidaciones.ui.navigation.TopLevelScaffold
 import com.mssaldos.liquidaciones.ui.theme.MsSpacing
+import com.mssaldos.liquidaciones.ui.theme.MsSuccess
 import com.mssaldos.liquidaciones.ui.util.formatDate
+import com.mssaldos.liquidaciones.ui.util.formatDateTime
 
 /**
  * Inventario: lista de prendas con búsqueda y filtros por estado y origen.
@@ -84,7 +93,27 @@ fun InventoryScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editingProduct by remember { mutableStateOf<Product?>(null) }
     var deletingProduct by remember { mutableStateOf<Product?>(null) }
+    var showHistory by remember { mutableStateOf(false) }
     val isAdmin = user.role == UserRole.ADMIN
+    val context = LocalContext.current
+    var pendingLabels by remember { mutableStateOf<ByteArray?>(null) }
+    val labelsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val pdf = pendingLabels
+        pendingLabels = null
+        if (uri != null && pdf != null) {
+            val saved = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pdf) }
+                    ?: error("No se pudo abrir el archivo.")
+            }.isSuccess
+            Toast.makeText(
+                context,
+                if (saved) "Etiquetas guardadas en PDF." else "No se pudo guardar el PDF.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     TopLevelScaffold(
         user = user,
@@ -152,6 +181,30 @@ fun InventoryScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(MsSpacing.xs))
+
+            // Orden del listado
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(MsSpacing.sm)
+            ) {
+                Text(
+                    text = "Ordenar:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
+                StockSort.entries.forEach { sort ->
+                    MsChoiceChip(
+                        text = sort.label,
+                        selected = state.filter.sort == sort,
+                        onClick = { viewModel.setSort(sort) }
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(MsSpacing.sm))
 
             Text(
@@ -179,6 +232,21 @@ fun InventoryScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                Spacer(modifier = Modifier.height(MsSpacing.sm))
+                val availableToLabel = state.filtered.count { it.status == ProductStatus.AVAILABLE }
+                MsSecondaryButton(
+                    text = "Imprimir etiquetas PDF ($availableToLabel disponibles)",
+                    onClick = {
+                        val available = state.filtered.filter { it.status == ProductStatus.AVAILABLE }
+                        if (available.isNotEmpty()) {
+                            pendingLabels = LabelPdf.build(available)
+                            labelsLauncher.launch("etiquetas_ms_${formatDate(System.currentTimeMillis()).replace("/", "-")}.pdf")
+                        }
+                    },
+                    icon = Icons.Rounded.Print,
+                    enabled = availableToLabel > 0 && !state.loading,
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
                 Spacer(modifier = Modifier.height(MsSpacing.sm))
                 MsSecondaryButton(
@@ -193,6 +261,56 @@ fun InventoryScreen(
             if (feedback != null) {
                 Spacer(modifier = Modifier.height(MsSpacing.sm))
                 FeedbackBanner(feedback = feedback)
+            }
+
+            if (state.priceHistory.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(MsSpacing.xs))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = { showHistory = !showHistory }) {
+                        Text(
+                            text = if (showHistory) "Ocultar historial de precios" else "Ver historial de precios (${state.priceHistory.size})",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+                if (showHistory) {
+                    MsCard(modifier = Modifier.fillMaxWidth()) {
+                        SectionLabel(text = "Historial de precios y costos")
+                        Spacer(modifier = Modifier.height(MsSpacing.xs))
+                        state.priceHistory.take(25).forEach { change ->
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = MsSpacing.xs)) {
+                                Text(
+                                    text = "${change.code} · ${change.description}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${change.source.label}: ${Money.format(change.oldPriceCents)} → ${Money.format(change.newPriceCents)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (change.newPriceCents >= change.oldPriceCents) MsSuccess else MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    text = "${change.changedByName} · ${formatDateTime(change.changedAt)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (state.priceHistory.size > 25) {
+                            Text(
+                                text = "Mostrando los 25 cambios más recientes de ${state.priceHistory.size}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(MsSpacing.md))
@@ -258,8 +376,8 @@ fun InventoryScreen(
         ProductEditDialog(
             product = productToEdit,
             onDismiss = { editingProduct = null },
-            onSave = { description, priceCents, origin ->
-                viewModel.updateProduct(productToEdit, description, priceCents, origin)
+            onSave = { description, priceCents, origin, costCents ->
+                viewModel.updateProduct(productToEdit, description, priceCents, origin, costCents)
                 editingProduct = null
             }
         )
@@ -349,6 +467,15 @@ private fun InventoryProductCard(
             }
         }
 
+        if (product.costCents > 0L) {
+            Spacer(modifier = Modifier.height(MsSpacing.xs))
+            Text(
+                text = "Costo ${Money.format(product.costCents)} · Ganancia estimada ${Money.format(product.basePriceCents - product.costCents)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (product.basePriceCents - product.costCents >= 0) MsSuccess else MaterialTheme.colorScheme.error
+            )
+        }
+
         if (canManage) {
             Spacer(modifier = Modifier.height(MsSpacing.sm))
             Row(
@@ -388,10 +515,13 @@ private fun InventoryProductCard(
 private fun ProductEditDialog(
     product: Product,
     onDismiss: () -> Unit,
-    onSave: (description: String, basePriceCents: Long, origin: Origin) -> Unit
+    onSave: (description: String, basePriceCents: Long, origin: Origin, costCents: Long) -> Unit
 ) {
     var description by remember(product.id) { mutableStateOf(product.description) }
     var priceText by remember(product.id) { mutableStateOf(Money.formatPlain(product.basePriceCents)) }
+    var costText by remember(product.id) {
+        mutableStateOf(if (product.costCents > 0L) Money.formatPlain(product.costCents) else "")
+    }
     var origin by remember(product.id) { mutableStateOf(product.origin) }
     var error by remember(product.id) { mutableStateOf<String?>(null) }
 
@@ -429,6 +559,16 @@ private fun ProductEditDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
+                OutlinedTextField(
+                    value = costText,
+                    onValueChange = { costText = it; error = null },
+                    label = { Text("Costo de compra (USD, opcional)") },
+                    placeholder = { Text("Vacío = sin costo registrado") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = msTextFieldColors(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
                 Text(
                     text = "Origen",
                     style = MaterialTheme.typography.labelMedium,
@@ -456,11 +596,14 @@ private fun ProductEditDialog(
             TextButton(
                 onClick = {
                     val cents = com.mssaldos.liquidaciones.domain.model.Money.parseToCents(priceText)
+                    val costCents = if (costText.isBlank()) 0L else com.mssaldos.liquidaciones.domain.model.Money.parseToCents(costText)
                     when {
                         description.isBlank() -> error = "La descripción es obligatoria."
                         cents == null -> error = "Escribe un precio válido, por ejemplo 35.00"
                         cents <= 0 -> error = "El precio base debe ser mayor a 0."
-                        else -> onSave(description.trim(), cents, origin)
+                        costCents == null -> error = "Escribe un costo válido o déjalo vacío."
+                        costCents < 0 -> error = "El costo no puede ser negativo."
+                        else -> onSave(description.trim(), cents, origin, costCents)
                     }
                 }
             ) {

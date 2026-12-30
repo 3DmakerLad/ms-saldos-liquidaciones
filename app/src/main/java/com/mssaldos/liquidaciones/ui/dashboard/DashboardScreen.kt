@@ -128,6 +128,12 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(MsSpacing.xxs))
+                        Text(
+                            text = "Efectivo ${Money.format(report.today.cashCents)} · Transferencia ${Money.format(report.today.transferCents)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Box(
                         modifier = Modifier
@@ -172,13 +178,21 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(MsSpacing.xs))
                 Text(
-                    text = "Fondo de caja ${Money.format(report.cashFundCents)} + ventas de hoy ${Money.format(report.cashSalesTodayCents)}",
+                    text = "Fondo de caja ${Money.format(report.cashFundCents)} + ventas en efectivo de hoy ${Money.format(report.cashSalesTodayCents)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (report.transferSalesTodayCents > 0L) {
+                    Spacer(modifier = Modifier.height(MsSpacing.xs))
+                    Text(
+                        text = "Transferencias de hoy: ${Money.format(report.transferSalesTodayCents)} (no suman a la caja de efectivo).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(modifier = Modifier.height(MsSpacing.xs))
                 Text(
-                    text = "Incluye el efectivo que siempre se deja en caja para dar suelto.",
+                    text = "Incluye el efectivo que siempre se deja en caja para dar suelto. Las ventas por transferencia no entran a la caja.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MsGold
                 )

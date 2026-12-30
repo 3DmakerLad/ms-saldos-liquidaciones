@@ -10,6 +10,8 @@ import com.mssaldos.liquidaciones.data.backup.BackupFormatException
 import com.mssaldos.liquidaciones.data.backup.BackupPayload
 import com.mssaldos.liquidaciones.data.local.MsDatabase
 import com.mssaldos.liquidaciones.data.local.dao.BackupDao
+import com.mssaldos.liquidaciones.data.local.dao.CashCountDao
+import com.mssaldos.liquidaciones.data.local.dao.PriceHistoryDao
 import com.mssaldos.liquidaciones.data.local.dao.ProductDao
 import com.mssaldos.liquidaciones.data.local.dao.SaleDao
 import com.mssaldos.liquidaciones.data.local.dao.UserDao
@@ -49,6 +51,8 @@ class BackupRepositoryImpl @Inject constructor(
     private val userDao: UserDao,
     private val productDao: ProductDao,
     private val saleDao: SaleDao,
+    private val cashCountDao: CashCountDao,
+    private val priceHistoryDao: PriceHistoryDao,
     private val backupDao: BackupDao,
     private val settingsRepository: SettingsRepository,
     private val clock: Clock
@@ -156,7 +160,9 @@ class BackupRepositoryImpl @Inject constructor(
             users = userDao.getAll(),
             products = productDao.getAll(),
             sales = saleDao.getAll(),
-            saleItems = saleDao.getAllItems()
+            saleItems = saleDao.getAllItems(),
+            cashCounts = cashCountDao.getAll(),
+            priceHistory = priceHistoryDao.getAll()
         )
     }
 
@@ -177,6 +183,8 @@ class BackupRepositoryImpl @Inject constructor(
                 // Orden por llaves foráneas: primero se borra el detalle, luego ventas, prendas y usuarios.
                 saleDao.deleteAllItems()
                 saleDao.deleteAllSales()
+                cashCountDao.deleteAll()
+                priceHistoryDao.deleteAll()
                 productDao.deleteAll()
                 userDao.deleteAll()
 
@@ -184,6 +192,8 @@ class BackupRepositoryImpl @Inject constructor(
                 productDao.insertAll(payload.products)
                 saleDao.insertAllSales(payload.sales)
                 saleDao.insertSaleItems(payload.saleItems)
+                cashCountDao.insertAll(payload.cashCounts)
+                priceHistoryDao.restoreAll(payload.priceHistory)
             }
         } catch (e: SQLiteConstraintException) {
             throw BackupFormatException(

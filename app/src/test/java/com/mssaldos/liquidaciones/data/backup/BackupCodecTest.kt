@@ -199,4 +199,30 @@ class BackupCodecTest {
         val error = runCatching { BackupCodec.decode(root.toString()) }.exceptionOrNull()
         assertTrue(error is BackupFormatException)
     }
+
+    @Test
+    fun decode_acceptsLegacyBackupWithoutNewFields() {
+        // Un respaldo de la versión 1.0.x no trae forma de pago, estado, costos, arqueos ni historial.
+        val root = JSONObject(BackupCodec.encode(payload))
+        root.remove("cashCounts")
+        root.remove("priceHistory")
+        val product = root.getJSONArray("products").getJSONObject(0)
+        product.remove("costCents")
+        val sale = root.getJSONArray("sales").getJSONObject(0)
+        sale.remove("paymentMethod")
+        sale.remove("status")
+        sale.remove("voidedAt")
+        sale.remove("voidedByName")
+        sale.remove("voidReason")
+        root.getJSONArray("saleItems").getJSONObject(0).remove("costCents")
+
+        val decoded = BackupCodec.decode(root.toString())
+
+        assertEquals(com.mssaldos.liquidaciones.domain.model.PaymentMethod.CASH, decoded.sales.single().paymentMethod)
+        assertEquals(com.mssaldos.liquidaciones.domain.model.SaleStatus.COMPLETED, decoded.sales.single().status)
+        assertEquals(0L, decoded.products.first().costCents)
+        assertEquals(0L, decoded.saleItems.single().costCents)
+        assertTrue(decoded.cashCounts.isEmpty())
+        assertTrue(decoded.priceHistory.isEmpty())
+    }
 }

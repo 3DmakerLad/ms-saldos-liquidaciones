@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.mssaldos.liquidaciones.data.local.MsDatabase
 import com.mssaldos.liquidaciones.data.local.dao.BackupDao
+import com.mssaldos.liquidaciones.data.local.dao.CashCountDao
+import com.mssaldos.liquidaciones.data.local.dao.PriceHistoryDao
 import com.mssaldos.liquidaciones.data.local.dao.ProductDao
 import com.mssaldos.liquidaciones.data.local.dao.SaleDao
 import com.mssaldos.liquidaciones.data.local.dao.UserDao
@@ -23,8 +25,8 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MsDatabase =
         Room.databaseBuilder(context, MsDatabase::class.java, MsDatabase.NAME)
-            // Version 1 del MVP: si en el futuro cambia el esquema se agregan migraciones explícitas.
-            .fallbackToDestructiveMigration()
+            // Las actualizaciones conservan los datos del local mediante migraciones explícitas.
+            .addMigrations(MsDatabase.MIGRATION_1_2)
             .build()
 
     @Provides
@@ -35,6 +37,12 @@ object DatabaseModule {
 
     @Provides
     fun provideSaleDao(db: MsDatabase): SaleDao = db.saleDao()
+
+    @Provides
+    fun provideCashCountDao(db: MsDatabase): CashCountDao = db.cashCountDao()
+
+    @Provides
+    fun providePriceHistoryDao(db: MsDatabase): PriceHistoryDao = db.priceHistoryDao()
 
     @Provides
     fun provideBackupDao(db: MsDatabase): BackupDao = db.backupDao()

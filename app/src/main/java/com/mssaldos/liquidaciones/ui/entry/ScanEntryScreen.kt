@@ -151,6 +151,21 @@ fun ScanEntryScreen(
 
                 Spacer(modifier = Modifier.height(MsSpacing.md))
 
+                OutlinedTextField(
+                    value = state.costText,
+                    onValueChange = viewModel::onCostChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Costo de compra (USD, opcional)") },
+                    placeholder = { Text("Ej.: 18.00 · Vacío = sin costo") },
+                    supportingText = { Text("Sirve para calcular la ganancia al vender.") },
+                    enabled = !state.saving,
+                    colors = msTextFieldColors(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+
+                Spacer(modifier = Modifier.height(MsSpacing.md))
+
                 Text(
                     text = "ORIGEN",
                     style = MaterialTheme.typography.labelSmall,

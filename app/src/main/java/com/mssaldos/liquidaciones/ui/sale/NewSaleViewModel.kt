@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mssaldos.liquidaciones.domain.model.FeedbackKind
 import com.mssaldos.liquidaciones.domain.model.Money
+import com.mssaldos.liquidaciones.domain.model.PaymentMethod
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
 import com.mssaldos.liquidaciones.domain.model.Sale
 import com.mssaldos.liquidaciones.domain.model.SaleDraftItem
@@ -28,6 +29,7 @@ data class NewSaleUiState(
     val checkingCode: Boolean = false,
     val addingFeedback: UiFeedback? = null,
     val items: List<SaleDraftItem> = emptyList(),
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
     val cashText: String = "",
     val cashFundCents: Long = 0L,
     val confirming: Boolean = false,
@@ -45,8 +47,11 @@ data class NewSaleUiState(
 
     val cashEnough: Boolean get() = items.isNotEmpty() && SaleMath.isCashEnough(totalCents, cashReceivedCents)
 
+    val isCash: Boolean get() = paymentMethod == PaymentMethod.CASH
+
+    /** Solo las ventas en efectivo aumentan el efectivo esperado en caja. */
     val expectedCashAfterSaleCents: Long
-        get() = SaleMath.expectedCashInDrawer(cashFundCents, totalCents)
+        get() = if (isCash) SaleMath.expectedCashInDrawer(cashFundCents, totalCents) else cashFundCents
 }
 
 /**
@@ -159,6 +164,7 @@ class NewSaleViewModel @Inject constructor(
                         description = product.description,
                         origin = product.origin,
                         basePriceCents = product.basePriceCents,
+                        costCents = product.costCents,
                         salePriceCents = product.basePriceCents
                     )
                     _uiState.update { current ->
@@ -243,6 +249,20 @@ class NewSaleViewModel @Inject constructor(
         }
     }
 
+    // ---------------------------------------------------------------- Forma de pago
+
+    /** Cambia entre efectivo y transferencia. Al pasar a transferencia se limpia el efectivo. */
+    fun onPaymentMethodChange(method: PaymentMethod) {
+        if (_uiState.value.confirming) return
+        _uiState.update { state ->
+            if (method == PaymentMethod.TRANSFER) {
+                state.copy(paymentMethod = method, cashText = "", saleError = null)
+            } else {
+                state.copy(paymentMethod = method, saleError = null)
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- Efectivo
 
     fun onCashChange(value: String) {
@@ -280,26 +300,31 @@ class NewSaleViewModel @Inject constructor(
             _uiState.update { it.copy(saleError = "Agrega al menos una prenda a la venta.") }
             return
         }
-        val cashReceived = Money.parseToCents(state.cashText)
-        if (cashReceived == null) {
-            _uiState.update {
-                it.copy(
-                    saleError = if (state.cashText.isBlank()) {
-                        "Escribe el efectivo recibido para calcular el vuelto."
-                    } else {
-                        "El efectivo recibido no es un monto válido. Escribe solo números, por ejemplo 50.00"
-                    }
-                )
+        val paymentMethod = state.paymentMethod
+        var cashReceived = 0L
+        if (paymentMethod == PaymentMethod.CASH) {
+            val parsedCash = Money.parseToCents(state.cashText)
+            if (parsedCash == null) {
+                _uiState.update {
+                    it.copy(
+                        saleError = if (state.cashText.isBlank()) {
+                            "Escribe el efectivo recibido para calcular el vuelto."
+                        } else {
+                            "El efectivo recibido no es un monto válido. Escribe solo números, por ejemplo 50.00"
+                        }
+                    )
+                }
+                return
             }
-            return
-        }
-        if (!SaleMath.isCashEnough(state.totalCents, cashReceived)) {
-            _uiState.update {
-                it.copy(
-                    saleError = "El efectivo recibido no alcanza. Faltan ${Money.format(SaleMath.missingCents(state.totalCents, cashReceived))}."
-                )
+            if (!SaleMath.isCashEnough(state.totalCents, parsedCash)) {
+                _uiState.update {
+                    it.copy(
+                        saleError = "El efectivo recibido no alcanza. Faltan ${Money.format(SaleMath.missingCents(state.totalCents, parsedCash))}."
+                    )
+                }
+                return
             }
-            return
+            cashReceived = parsedCash
         }
         val seller = sessionManager.currentUser.value ?: run {
             _uiState.update { it.copy(saleError = "Tu sesión terminó. Vuelve a iniciar sesión.") }
@@ -308,11 +333,12 @@ class NewSaleViewModel @Inject constructor(
 
         _uiState.update { it.copy(confirming = true, saleError = null) }
         viewModelScope.launch {
-            when (val result = confirmSaleUseCase(seller, state.items, cashReceived)) {
+            when (val result = confirmSaleUseCase(seller, state.items, cashReceived, paymentMethod)) {
                 is ConfirmSaleResult.Success -> _uiState.update {
                     it.copy(
                         confirming = false,
                         items = emptyList(),
+                        paymentMethod = PaymentMethod.CASH,
                         cashText = "",
                         codeInput = "",
                         addingFeedback = null,

@@ -38,15 +38,23 @@ class ReportCalculatorTest {
         saleId = if (status == ProductStatus.SOLD) 1L else null
     )
 
-    private fun sale(id: Long, createdAt: Long, totalCents: Long, itemsCount: Int) = Sale(
+    private fun sale(
+        id: Long,
+        createdAt: Long,
+        totalCents: Long,
+        itemsCount: Int,
+        paymentMethod: com.mssaldos.liquidaciones.domain.model.PaymentMethod =
+            com.mssaldos.liquidaciones.domain.model.PaymentMethod.CASH
+    ) = Sale(
         id = id,
         createdAt = createdAt,
         sellerUserId = 2,
         sellerName = "Vendedor",
         totalCents = totalCents,
         itemsCount = itemsCount,
-        cashReceivedCents = totalCents,
-        changeCents = 0
+        cashReceivedCents = if (paymentMethod == com.mssaldos.liquidaciones.domain.model.PaymentMethod.CASH) totalCents else 0,
+        changeCents = 0,
+        paymentMethod = paymentMethod
     )
 
     private fun saleItem(
@@ -121,14 +129,26 @@ class ReportCalculatorTest {
     fun periods_useCalendarDayWeekMonthAndAllTime() {
         val report = build()
 
-        // Hoy: ventas 10 y 11.
-        assertEquals(PeriodTotals(totalCents = 7_500, salesCount = 2, itemsCount = 3), report.today)
+        // Hoy: ventas 10 y 11 (todas en efectivo por defecto).
+        assertEquals(
+            PeriodTotals(totalCents = 7_500, salesCount = 2, itemsCount = 3, cashCents = 7_500, transferCents = 0),
+            report.today
+        )
         // Semana (lunes 12 a hoy): ventas 10, 11 y 12.
-        assertEquals(PeriodTotals(totalCents = 9_500, salesCount = 3, itemsCount = 4), report.week)
+        assertEquals(
+            PeriodTotals(totalCents = 9_500, salesCount = 3, itemsCount = 4, cashCents = 9_500, transferCents = 0),
+            report.week
+        )
         // Mes (1 de enero a hoy): las mismas tres ventas.
-        assertEquals(PeriodTotals(totalCents = 9_500, salesCount = 3, itemsCount = 4), report.month)
+        assertEquals(
+            PeriodTotals(totalCents = 9_500, salesCount = 3, itemsCount = 4, cashCents = 9_500, transferCents = 0),
+            report.month
+        )
         // Histórico: las cuatro ventas.
-        assertEquals(PeriodTotals(totalCents = 14_500, salesCount = 4, itemsCount = 6), report.allTime)
+        assertEquals(
+            PeriodTotals(totalCents = 14_500, salesCount = 4, itemsCount = 6, cashCents = 14_500, transferCents = 0),
+            report.allTime
+        )
     }
 
     @Test
@@ -219,5 +239,91 @@ class ReportCalculatorTest {
         val week = ReportCalculator.weekRange(sunday, zone)
         assertEquals(millis(2026, 1, 12, 0, 0), week.fromInclusive)
         assertEquals(millis(2026, 1, 19, 0, 0), week.toExclusive)
+    }
+
+    @Test
+    fun transferSales_doNotAddToExpectedCash() {
+        val list = listOf(
+            sale(id = 1, createdAt = millis(2026, 1, 14, 10, 0), totalCents = 3_000, itemsCount = 1),
+            sale(
+                id = 2, createdAt = millis(2026, 1, 14, 11, 0), totalCents = 5_000, itemsCount = 2,
+                paymentMethod = com.mssaldos.liquidaciones.domain.model.PaymentMethod.TRANSFER
+            )
+        )
+        val report = ReportCalculator.build(
+            products = emptyList(),
+            sales = list,
+            saleItems = emptyList(),
+            cashFundCents = 10_000L,
+            nowMillis = now,
+            zone = zone
+        )
+
+        assertEquals(8_000L, report.today.totalCents)
+        assertEquals(3_000L, report.today.cashCents)
+        assertEquals(5_000L, report.today.transferCents)
+        assertEquals(3_000L, report.cashSalesTodayCents)
+        assertEquals(5_000L, report.transferSalesTodayCents)
+        assertEquals(13_000L, report.expectedCashTodayCents)
+    }
+
+    @Test
+    fun voidedSales_areExcludedFromTotalsAndReportedSeparately() {
+        val voided = sale(id = 3, createdAt = millis(2026, 1, 14, 12, 0), totalCents = 7_000, itemsCount = 2)
+            .copy(
+                status = com.mssaldos.liquidaciones.domain.model.SaleStatus.VOIDED,
+                voidedAt = millis(2026, 1, 14, 12, 30),
+                voidedByName = "Administrador",
+                voidReason = "Error de cobro"
+            )
+        val report = ReportCalculator.build(
+            products = emptyList(),
+            sales = listOf(
+                sale(id = 1, createdAt = millis(2026, 1, 14, 10, 0), totalCents = 3_000, itemsCount = 1),
+                voided
+            ),
+            saleItems = emptyList(),
+            cashFundCents = 10_000L,
+            nowMillis = now,
+            zone = zone
+        )
+
+        assertEquals(3_000L, report.today.totalCents)
+        assertEquals(1, report.today.salesCount)
+        assertEquals(3_000L, report.allTime.totalCents)
+        assertEquals(13_000L, report.expectedCashTodayCents)
+        assertEquals(1, report.voidedSalesCount)
+        assertEquals(7_000L, report.voidedTotalCents)
+    }
+
+    @Test
+    fun profit_usesOnlyItemsWithRegisteredCost() {
+        val itemWithCost = SaleItem(
+            id = 1, saleId = 10, productId = 4, code = "COD-4", description = "Prenda 4",
+            origin = Origin.MS_STORE, basePriceCents = 3_000, salePriceCents = 3_000,
+            costCents = 1_200, priceChanged = false,
+            priceChangedByUserId = null, priceChangedByName = null
+        )
+        val itemWithoutCost = SaleItem(
+            id = 2, saleId = 11, productId = 5, code = "COD-5", description = "Prenda 5",
+            origin = Origin.REDI_STORE, basePriceCents = 2_500, salePriceCents = 2_500,
+            costCents = 0, priceChanged = false,
+            priceChangedByUserId = null, priceChangedByName = null
+        )
+        val report = ReportCalculator.build(
+            products = emptyList(),
+            sales = listOf(
+                sale(id = 10, createdAt = millis(2026, 1, 14, 9, 30), totalCents = 3_000, itemsCount = 1),
+                sale(id = 11, createdAt = millis(2026, 1, 14, 14, 59), totalCents = 2_500, itemsCount = 1)
+            ),
+            saleItems = listOf(itemWithCost, itemWithoutCost),
+            cashFundCents = 0,
+            nowMillis = now,
+            zone = zone
+        )
+
+        assertEquals(1_800L, report.profitTodayCents)
+        assertEquals(1_800L, report.profitAllTimeCents)
+        assertEquals(1, report.itemsWithCostCount)
     }
 }

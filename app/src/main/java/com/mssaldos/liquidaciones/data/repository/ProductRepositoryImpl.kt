@@ -1,11 +1,15 @@
 package com.mssaldos.liquidaciones.data.repository
 
 import android.database.sqlite.SQLiteConstraintException
+import com.mssaldos.liquidaciones.data.local.dao.PriceHistoryDao
 import com.mssaldos.liquidaciones.data.local.dao.ProductDao
+import com.mssaldos.liquidaciones.data.local.entity.PriceHistoryEntity
 import com.mssaldos.liquidaciones.data.local.entity.ProductEntity
 import com.mssaldos.liquidaciones.domain.model.ExistingProduct
 import com.mssaldos.liquidaciones.domain.model.ImportedProductUpdate
 import com.mssaldos.liquidaciones.domain.model.Origin
+import com.mssaldos.liquidaciones.domain.model.PriceChange
+import com.mssaldos.liquidaciones.domain.model.PriceChangeSource
 import com.mssaldos.liquidaciones.domain.model.Product
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
 import com.mssaldos.liquidaciones.domain.model.User
@@ -19,7 +23,8 @@ import javax.inject.Singleton
 /** Implementación de inventario sobre Room. Un código de barras = una prenda individual. */
 @Singleton
 class ProductRepositoryImpl @Inject constructor(
-    private val productDao: ProductDao
+    private val productDao: ProductDao,
+    private val priceHistoryDao: PriceHistoryDao
 ) : ProductRepository {
 
     override fun observeProducts(): Flow<List<Product>> =
@@ -47,13 +52,15 @@ class ProductRepositoryImpl @Inject constructor(
         description: String,
         basePriceCents: Long,
         origin: Origin,
-        entryAt: Long
+        entryAt: Long,
+        costCents: Long
     ): Result<Product> {
         val cleanCode = code.trim()
         val cleanDescription = description.trim()
         if (cleanCode.isEmpty()) return Result.failure(IllegalArgumentException("El código es obligatorio."))
         if (cleanDescription.isEmpty()) return Result.failure(IllegalArgumentException("La descripción es obligatoria."))
         if (basePriceCents <= 0) return Result.failure(IllegalArgumentException("El precio base debe ser mayor a 0."))
+        if (costCents < 0) return Result.failure(IllegalArgumentException("El costo no puede ser negativo."))
         if (productDao.findByCode(cleanCode) != null) {
             return Result.failure(duplicateCode(cleanCode))
         }
@@ -62,6 +69,7 @@ class ProductRepositoryImpl @Inject constructor(
             code = cleanCode,
             description = cleanDescription,
             basePriceCents = basePriceCents,
+            costCents = costCents,
             origin = origin,
             status = ProductStatus.AVAILABLE,
             entryAt = entryAt,
@@ -82,7 +90,8 @@ class ProductRepositoryImpl @Inject constructor(
         description: String,
         basePriceCents: Long,
         origin: Origin,
-        updatedAt: Long
+        updatedAt: Long,
+        costCents: Long
     ): Result<Unit> {
         requireAdmin<Unit>(actor, "editar prendas")?.let { return it }
 
@@ -94,17 +103,56 @@ class ProductRepositoryImpl @Inject constructor(
         val cleanDescription = description.trim()
         if (cleanDescription.isEmpty()) return Result.failure(IllegalArgumentException("La descripción es obligatoria."))
         if (basePriceCents <= 0) return Result.failure(IllegalArgumentException("El precio base debe ser mayor a 0."))
+        if (costCents < 0) return Result.failure(IllegalArgumentException("El costo no puede ser negativo."))
 
         productDao.update(
             existing.copy(
                 description = cleanDescription,
                 basePriceCents = basePriceCents,
+                costCents = costCents,
                 origin = origin,
                 updatedAt = updatedAt
             )
         )
+        // Historial de precios: se registra cada cambio de precio base o de costo.
+        if (existing.basePriceCents != basePriceCents) {
+            priceHistoryDao.insert(
+                PriceHistoryEntity(
+                    productId = existing.id,
+                    code = existing.code,
+                    description = cleanDescription,
+                    oldPriceCents = existing.basePriceCents,
+                    newPriceCents = basePriceCents,
+                    source = PriceChangeSource.EDIT,
+                    changedByUserId = actor.id,
+                    changedByName = actor.displayName,
+                    changedAt = updatedAt
+                )
+            )
+        }
+        if (existing.costCents != costCents) {
+            priceHistoryDao.insert(
+                PriceHistoryEntity(
+                    productId = existing.id,
+                    code = existing.code,
+                    description = cleanDescription,
+                    oldPriceCents = existing.costCents,
+                    newPriceCents = costCents,
+                    source = PriceChangeSource.COST,
+                    changedByUserId = actor.id,
+                    changedByName = actor.displayName,
+                    changedAt = updatedAt
+                )
+            )
+        }
         return Result.success(Unit)
     }
+
+    override fun observePriceChanges(): Flow<List<PriceChange>> =
+        priceHistoryDao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getAllPriceChanges(): List<PriceChange> =
+        priceHistoryDao.getAll().map { it.toDomain() }
 
     override suspend fun delete(actor: User, productId: Long): Result<Unit> {
         requireAdmin<Unit>(actor, "eliminar prendas")?.let { return it }
@@ -125,6 +173,7 @@ class ProductRepositoryImpl @Inject constructor(
                 code = product.code,
                 description = product.description,
                 basePriceCents = product.basePriceCents,
+                costCents = product.costCents,
                 origin = product.origin,
                 status = ProductStatus.AVAILABLE,
                 entryAt = product.entryAt,

@@ -1,5 +1,6 @@
 package com.mssaldos.liquidaciones.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -25,6 +26,8 @@ data class ProductEntity(
     val description: String,
     /** Precio base en centavos de dólar (USD). */
     val basePriceCents: Long,
+    /** Costo de compra en centavos de dólar (0 = no registrado). */
+    @ColumnInfo(defaultValue = "0") val costCents: Long = 0L,
     val origin: Origin,
     val status: ProductStatus = ProductStatus.AVAILABLE,
     val entryAt: Long,

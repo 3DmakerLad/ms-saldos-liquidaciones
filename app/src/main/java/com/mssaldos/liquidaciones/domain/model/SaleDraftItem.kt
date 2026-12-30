@@ -12,6 +12,8 @@ data class SaleDraftItem(
     val origin: Origin,
     val basePriceCents: Long,
     val salePriceCents: Long,
+    /** Costo de compra de la prenda (0 = no registrado). Se guarda tal cual al confirmar la venta. */
+    val costCents: Long = 0L,
     val priceChangedByUserId: Long? = null,
     val priceChangedByName: String? = null
 ) {

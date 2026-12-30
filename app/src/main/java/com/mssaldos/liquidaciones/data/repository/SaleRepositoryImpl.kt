@@ -2,15 +2,21 @@ package com.mssaldos.liquidaciones.data.repository
 
 import androidx.room.withTransaction
 import com.mssaldos.liquidaciones.data.local.MsDatabase
+import com.mssaldos.liquidaciones.data.local.dao.PriceHistoryDao
 import com.mssaldos.liquidaciones.data.local.dao.ProductDao
 import com.mssaldos.liquidaciones.data.local.dao.SaleDao
+import com.mssaldos.liquidaciones.data.local.entity.PriceHistoryEntity
 import com.mssaldos.liquidaciones.data.local.entity.SaleEntity
 import com.mssaldos.liquidaciones.data.local.entity.SaleItemEntity
+import com.mssaldos.liquidaciones.domain.model.PaymentMethod
+import com.mssaldos.liquidaciones.domain.model.PriceChangeSource
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
 import com.mssaldos.liquidaciones.domain.model.Sale
 import com.mssaldos.liquidaciones.domain.model.SaleDraftItem
 import com.mssaldos.liquidaciones.domain.model.SaleItem
+import com.mssaldos.liquidaciones.domain.model.SaleStatus
 import com.mssaldos.liquidaciones.domain.model.User
+import com.mssaldos.liquidaciones.domain.model.UserRole
 import com.mssaldos.liquidaciones.domain.repository.ConfirmSaleResult
 import com.mssaldos.liquidaciones.domain.repository.SaleRepository
 import com.mssaldos.liquidaciones.domain.usecase.sales.SaleStockPolicy
@@ -22,15 +28,19 @@ import javax.inject.Singleton
 /**
  * Ventas sobre Room. [confirmSale] corre en una transacción:
  *   1. Revalida con [SaleStockPolicy] que cada prenda siga Disponible.
- *   2. Inserta la venta y su detalle (con precio base, precio final y quién ajustó el precio).
+ *   2. Inserta la venta y su detalle (con precio base, precio final, costo y quién ajustó el precio).
  *   3. Marca cada prenda como Vendida (descuenta el stock) con [SaleStockPolicy.applySale].
  * Si algo falla (por ejemplo, una prenda ya fue vendida), la transacción se revierte completa.
+ *
+ * [voidSale] también corre en una transacción: anula la venta, guarda el motivo y devuelve las
+ * prendas de esa venta al stock como Disponibles.
  */
 @Singleton
 class SaleRepositoryImpl @Inject constructor(
     private val db: MsDatabase,
     private val saleDao: SaleDao,
-    private val productDao: ProductDao
+    private val productDao: ProductDao,
+    private val priceHistoryDao: PriceHistoryDao
 ) : SaleRepository {
 
     override fun observeSales(): Flow<List<Sale>> =
@@ -57,6 +67,7 @@ class SaleRepositoryImpl @Inject constructor(
     override suspend fun confirmSale(
         seller: User,
         items: List<SaleDraftItem>,
+        paymentMethod: PaymentMethod,
         cashReceivedCents: Long,
         now: Long
     ): ConfirmSaleResult {
@@ -64,10 +75,12 @@ class SaleRepositoryImpl @Inject constructor(
             return ConfirmSaleResult.Error("Agrega al menos una prenda a la venta.")
         }
         val totalCents = items.sumOf { it.salePriceCents }
-        if (cashReceivedCents < totalCents) {
+        val isCash = paymentMethod == PaymentMethod.CASH
+        if (isCash && cashReceivedCents < totalCents) {
             return ConfirmSaleResult.Error("El efectivo recibido no alcanza para cubrir la venta.")
         }
-        val changeCents = cashReceivedCents - totalCents
+        val recordedCashReceived = if (isCash) cashReceivedCents else 0L
+        val changeCents = if (isCash) cashReceivedCents - totalCents else 0L
 
         return try {
             val saleId = db.withTransaction {
@@ -85,8 +98,10 @@ class SaleRepositoryImpl @Inject constructor(
                     sellerName = seller.displayName,
                     totalCents = totalCents,
                     itemsCount = items.size,
-                    cashReceivedCents = cashReceivedCents,
-                    changeCents = changeCents
+                    cashReceivedCents = recordedCashReceived,
+                    changeCents = changeCents,
+                    paymentMethod = paymentMethod,
+                    status = SaleStatus.COMPLETED
                 )
                 val newSaleId = saleDao.insertSale(saleEntity)
 
@@ -119,12 +134,29 @@ class SaleRepositoryImpl @Inject constructor(
                         origin = item.origin,
                         basePriceCents = item.basePriceCents,
                         salePriceCents = item.salePriceCents,
+                        costCents = item.costCents,
                         priceChanged = changed,
                         priceChangedByUserId = if (changed) item.priceChangedByUserId ?: seller.id else null,
                         priceChangedByName = if (changed) item.priceChangedByName ?: seller.displayName else null
                     )
                 }
                 saleDao.insertSaleItems(itemEntities)
+                // Historial de precios: los ajustes de precio hechos al vender quedan registrados.
+                items.filter { it.salePriceCents != it.basePriceCents }.forEach { item ->
+                    priceHistoryDao.insert(
+                        PriceHistoryEntity(
+                            productId = item.productId,
+                            code = item.code,
+                            description = item.description,
+                            oldPriceCents = item.basePriceCents,
+                            newPriceCents = item.salePriceCents,
+                            source = PriceChangeSource.SALE,
+                            changedByUserId = item.priceChangedByUserId ?: seller.id,
+                            changedByName = item.priceChangedByName ?: seller.displayName,
+                            changedAt = now
+                        )
+                    )
+                }
                 newSaleId
             }
 
@@ -136,12 +168,67 @@ class SaleRepositoryImpl @Inject constructor(
                     sellerName = seller.displayName,
                     totalCents = totalCents,
                     itemsCount = items.size,
-                    cashReceivedCents = cashReceivedCents,
-                    changeCents = changeCents
+                    cashReceivedCents = recordedCashReceived,
+                    changeCents = changeCents,
+                    paymentMethod = paymentMethod,
+                    status = SaleStatus.COMPLETED
                 )
             )
         } catch (e: SaleConflictException) {
             ConfirmSaleResult.Error(e.message ?: "No se pudo confirmar la venta.")
+        }
+    }
+
+    override suspend fun voidSale(
+        actor: User,
+        saleId: Long,
+        reason: String,
+        now: Long
+    ): Result<Sale> {
+        if (actor.role != UserRole.ADMIN) {
+            return Result.failure(SecurityException("Solo el administrador puede anular ventas."))
+        }
+        val cleanReason = reason.trim()
+        if (cleanReason.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Escribe el motivo de la anulación."))
+        }
+        return try {
+            val voided = db.withTransaction {
+                val sale = saleDao.findById(saleId)
+                    ?: throw SaleConflictException("La venta #$saleId ya no existe.")
+                if (sale.status == SaleStatus.VOIDED) {
+                    throw SaleConflictException("La venta #$saleId ya estaba anulada.")
+                }
+                val affected = saleDao.markVoided(
+                    saleId = saleId,
+                    voidedAt = now,
+                    voidedByName = actor.displayName,
+                    voidReason = cleanReason
+                )
+                if (affected == 0) {
+                    throw SaleConflictException("La venta #$saleId ya estaba anulada.")
+                }
+                // Reponer al stock las prendas que siguen vendidas en esta venta.
+                productDao.getBySale(saleId).forEach { product ->
+                    productDao.update(
+                        product.copy(
+                            status = ProductStatus.AVAILABLE,
+                            soldAt = null,
+                            saleId = null,
+                            updatedAt = now
+                        )
+                    )
+                }
+                sale.copy(
+                    status = SaleStatus.VOIDED,
+                    voidedAt = now,
+                    voidedByName = actor.displayName,
+                    voidReason = cleanReason
+                ).toDomain()
+            }
+            Result.success(voided)
+        } catch (e: SaleConflictException) {
+            Result.failure(IllegalStateException(e.message ?: "No se pudo anular la venta."))
         }
     }
 

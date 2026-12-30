@@ -21,6 +21,7 @@ data class ScanEntryUiState(
     val code: String = "",
     val description: String = "",
     val priceText: String = "",
+    val costText: String = "",
     val origin: Origin = Origin.MS_STORE,
     val checkingCode: Boolean = false,
     val duplicateWarning: String? = null,
@@ -54,6 +55,10 @@ class ScanEntryViewModel @Inject constructor(
 
     fun onPriceChange(value: String) {
         _uiState.update { it.copy(priceText = value) }
+    }
+
+    fun onCostChange(value: String) {
+        _uiState.update { it.copy(costText = value) }
     }
 
     fun onOriginChange(origin: Origin) {
@@ -113,6 +118,7 @@ class ScanEntryViewModel @Inject constructor(
         val code = state.code.trim()
         val description = state.description.trim()
         val priceCents = Money.parseToCents(state.priceText)
+        val costCents = if (state.costText.isBlank()) 0L else Money.parseToCents(state.costText)
 
         val validationError = when {
             code.isEmpty() -> "Escanea o escribe el código de la prenda."
@@ -121,6 +127,8 @@ class ScanEntryViewModel @Inject constructor(
             state.priceText.isBlank() -> "Escribe el precio base en dólares."
             priceCents == null -> "El precio no es válido. Escribe solo números, por ejemplo 35.00"
             priceCents <= 0 -> "El precio base debe ser mayor a 0."
+            costCents == null -> "El costo no es válido. Escríbelo solo con números o déjalo vacío."
+            costCents < 0 -> "El costo no puede ser negativo."
             else -> null
         }
         if (validationError != null) {
@@ -134,7 +142,8 @@ class ScanEntryViewModel @Inject constructor(
                 code = code,
                 description = description,
                 basePriceCents = priceCents ?: 0L,
-                origin = state.origin
+                origin = state.origin,
+                costCents = costCents ?: 0L
             ).fold(
                 onSuccess = { product ->
                     _uiState.update { current ->
@@ -143,6 +152,7 @@ class ScanEntryViewModel @Inject constructor(
                             code = "",
                             description = "",
                             priceText = "",
+                            costText = "",
                             duplicateWarning = null,
                             feedback = UiFeedback(
                                 "Prenda registrada: ${product.code} — ${product.description} · ${Money.format(product.basePriceCents)} (${product.origin.label}).",

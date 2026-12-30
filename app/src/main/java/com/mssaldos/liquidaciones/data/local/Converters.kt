@@ -3,7 +3,9 @@ package com.mssaldos.liquidaciones.data.local
 import androidx.room.TypeConverter
 import com.mssaldos.liquidaciones.domain.model.BackupAction
 import com.mssaldos.liquidaciones.domain.model.Origin
+import com.mssaldos.liquidaciones.domain.model.PaymentMethod
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
+import com.mssaldos.liquidaciones.domain.model.SaleStatus
 import com.mssaldos.liquidaciones.domain.model.UserRole
 
 /** Convierte los enums del dominio a texto para SQLite (los nombres son estables). */
@@ -31,4 +33,16 @@ class Converters {
 
     @TypeConverter
     fun toBackupAction(value: String): BackupAction = BackupAction.valueOf(value)
+
+    @TypeConverter
+    fun fromPaymentMethod(value: PaymentMethod): String = value.name
+
+    @TypeConverter
+    fun toPaymentMethod(value: String): PaymentMethod = PaymentMethod.valueOf(value)
+
+    @TypeConverter
+    fun fromSaleStatus(value: SaleStatus): String = value.name
+
+    @TypeConverter
+    fun toSaleStatus(value: String): SaleStatus = SaleStatus.valueOf(value)
 }

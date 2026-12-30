@@ -3,11 +3,14 @@ package com.mssaldos.liquidaciones.testing
 import com.mssaldos.liquidaciones.domain.model.ExistingProduct
 import com.mssaldos.liquidaciones.domain.model.ImportedProductUpdate
 import com.mssaldos.liquidaciones.domain.model.Origin
+import com.mssaldos.liquidaciones.domain.model.PaymentMethod
+import com.mssaldos.liquidaciones.domain.model.PriceChange
 import com.mssaldos.liquidaciones.domain.model.Product
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
 import com.mssaldos.liquidaciones.domain.model.Sale
 import com.mssaldos.liquidaciones.domain.model.SaleDraftItem
 import com.mssaldos.liquidaciones.domain.model.SaleItem
+import com.mssaldos.liquidaciones.domain.model.SaleStatus
 import com.mssaldos.liquidaciones.domain.model.User
 import com.mssaldos.liquidaciones.domain.repository.ConfirmSaleResult
 import com.mssaldos.liquidaciones.domain.repository.ProductRepository
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.map
 class FakeProductRepository(initial: List<Product> = emptyList()) : ProductRepository {
 
     private val productsFlow = MutableStateFlow(initial)
+    private val historyFlow = MutableStateFlow<List<PriceChange>>(emptyList())
     private var nextId = (initial.maxOfOrNull { it.id } ?: 0L) + 1
 
     val insertedBatches = mutableListOf<List<Product>>()
@@ -46,7 +50,8 @@ class FakeProductRepository(initial: List<Product> = emptyList()) : ProductRepos
         description: String,
         basePriceCents: Long,
         origin: Origin,
-        entryAt: Long
+        entryAt: Long,
+        costCents: Long
     ): Result<Product> {
         if (productsFlow.value.any { it.code == code }) {
             return Result.failure(IllegalStateException("Código duplicado"))
@@ -56,6 +61,7 @@ class FakeProductRepository(initial: List<Product> = emptyList()) : ProductRepos
             code = code,
             description = description,
             basePriceCents = basePriceCents,
+            costCents = costCents,
             origin = origin,
             status = ProductStatus.AVAILABLE,
             entryAt = entryAt
@@ -70,13 +76,19 @@ class FakeProductRepository(initial: List<Product> = emptyList()) : ProductRepos
         description: String,
         basePriceCents: Long,
         origin: Origin,
-        updatedAt: Long
+        updatedAt: Long,
+        costCents: Long
     ): Result<Unit> {
         val existing = productsFlow.value.firstOrNull { it.id == productId }
             ?: return Result.failure(IllegalStateException("No existe"))
         productsFlow.value = productsFlow.value.map {
             if (it.id == productId) {
-                it.copy(description = description, basePriceCents = basePriceCents, origin = origin)
+                it.copy(
+                    description = description,
+                    basePriceCents = basePriceCents,
+                    origin = origin,
+                    costCents = costCents
+                )
             } else {
                 it
             }
@@ -122,6 +134,10 @@ class FakeProductRepository(initial: List<Product> = emptyList()) : ProductRepos
         }
         return updated
     }
+
+    override fun observePriceChanges(): Flow<List<PriceChange>> = historyFlow
+
+    override suspend fun getAllPriceChanges(): List<PriceChange> = historyFlow.value
 }
 
 /** Repositorio de ventas en memoria para pruebas JVM. */
@@ -141,6 +157,12 @@ class FakeSaleRepository(
     var lastItems: List<SaleDraftItem> = emptyList()
         private set
     var lastCashReceivedCents: Long? = null
+        private set
+    var lastPaymentMethod: PaymentMethod? = null
+        private set
+    var voidCalls = 0
+        private set
+    var lastVoidReason: String? = null
         private set
 
     override fun observeSales(): Flow<List<Sale>> = salesFlow
@@ -163,17 +185,39 @@ class FakeSaleRepository(
     override suspend fun confirmSale(
         seller: User,
         items: List<SaleDraftItem>,
+        paymentMethod: PaymentMethod,
         cashReceivedCents: Long,
         now: Long
     ): ConfirmSaleResult {
         confirmCalls++
         lastSeller = seller
         lastItems = items
+        lastPaymentMethod = paymentMethod
         lastCashReceivedCents = cashReceivedCents
         val result = nextConfirmResult
         if (result is ConfirmSaleResult.Success) {
             salesFlow.value = salesFlow.value + result.sale
         }
         return result
+    }
+
+    override suspend fun voidSale(
+        actor: User,
+        saleId: Long,
+        reason: String,
+        now: Long
+    ): Result<Sale> {
+        voidCalls++
+        lastVoidReason = reason
+        val existing = salesFlow.value.firstOrNull { it.id == saleId }
+            ?: return Result.failure(IllegalStateException("La venta #$saleId ya no existe."))
+        val voided = existing.copy(
+            status = SaleStatus.VOIDED,
+            voidedAt = now,
+            voidedByName = actor.displayName,
+            voidReason = reason.trim()
+        )
+        salesFlow.value = salesFlow.value.map { if (it.id == saleId) voided else it }
+        return Result.success(voided)
     }
 }

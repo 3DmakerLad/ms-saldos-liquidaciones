@@ -149,6 +149,61 @@ class ConfirmSaleUseCaseTest {
     }
 
     @Test
+    fun transferSale_doesNotRequireCash_andPassesZeroCash() = runTest {
+        val repository = FakeSaleRepository()
+        repository.nextConfirmResult = ConfirmSaleResult.Success(
+            Sale(
+                id = 12,
+                createdAt = now,
+                sellerUserId = seller.id,
+                sellerName = seller.displayName,
+                totalCents = 2_000,
+                itemsCount = 1,
+                cashReceivedCents = 0,
+                changeCents = 0,
+                paymentMethod = com.mssaldos.liquidaciones.domain.model.PaymentMethod.TRANSFER
+            )
+        )
+        val useCase = ConfirmSaleUseCase(repository, clock)
+
+        val result = useCase(
+            seller,
+            listOf(draft(1)),
+            cashReceivedCents = 0,
+            paymentMethod = com.mssaldos.liquidaciones.domain.model.PaymentMethod.TRANSFER
+        )
+
+        assertTrue(result is ConfirmSaleResult.Success)
+        assertEquals(1, repository.confirmCalls)
+        assertEquals(com.mssaldos.liquidaciones.domain.model.PaymentMethod.TRANSFER, repository.lastPaymentMethod)
+        assertEquals(0L, repository.lastCashReceivedCents)
+    }
+
+    @Test
+    fun cashSale_usesCashPaymentMethodByDefault() = runTest {
+        val repository = FakeSaleRepository()
+        repository.nextConfirmResult = ConfirmSaleResult.Success(
+            Sale(
+                id = 13,
+                createdAt = now,
+                sellerUserId = seller.id,
+                sellerName = seller.displayName,
+                totalCents = 2_000,
+                itemsCount = 1,
+                cashReceivedCents = 2_000,
+                changeCents = 0
+            )
+        )
+        val useCase = ConfirmSaleUseCase(repository, clock)
+
+        val result = useCase(seller, listOf(draft(1)), cashReceivedCents = 2_000)
+
+        assertTrue(result is ConfirmSaleResult.Success)
+        assertEquals(com.mssaldos.liquidaciones.domain.model.PaymentMethod.CASH, repository.lastPaymentMethod)
+        assertEquals(2_000L, repository.lastCashReceivedCents)
+    }
+
+    @Test
     fun repositoryErrorMessage_isPropagated() = runTest {
         val repository = FakeSaleRepository()
         repository.nextConfirmResult = ConfirmSaleResult.Error("La prenda COD-1 ya fue vendida.")

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mssaldos.liquidaciones.domain.model.FeedbackKind
 import com.mssaldos.liquidaciones.domain.model.Origin
+import com.mssaldos.liquidaciones.domain.model.PriceChange
 import com.mssaldos.liquidaciones.domain.model.Product
 import com.mssaldos.liquidaciones.domain.model.ProductStatus
 import com.mssaldos.liquidaciones.domain.model.UiFeedback
@@ -27,10 +28,19 @@ enum class StockFilter(val label: String) {
     SOLD("Vendidas")
 }
 
+/** Orden del listado de inventario. */
+enum class StockSort(val label: String) {
+    RECENT("Recientes"),
+    PRICE_DESC("Precio mayor"),
+    PRICE_ASC("Precio menor"),
+    DESCRIPTION("A - Z")
+}
+
 data class InventoryFilterState(
     val query: String = "",
     val origin: Origin? = null,
-    val status: StockFilter = StockFilter.ALL
+    val status: StockFilter = StockFilter.ALL,
+    val sort: StockSort = StockSort.RECENT
 )
 
 data class InventoryUiState(
@@ -38,6 +48,7 @@ data class InventoryUiState(
     val products: List<Product> = emptyList(),
     val filtered: List<Product> = emptyList(),
     val filter: InventoryFilterState = InventoryFilterState(),
+    val priceHistory: List<PriceChange> = emptyList(),
     val total: Int = 0,
     val available: Int = 0,
     val sold: Int = 0,
@@ -45,8 +56,9 @@ data class InventoryUiState(
 )
 
 /**
- * Inventario: lista todas las prendas y aplica búsqueda y filtros por origen/estado en memoria.
- * Solo el administrador puede editar o eliminar prendas (también se valida en el repositorio).
+ * Inventario: lista todas las prendas y aplica búsqueda, filtros por origen/estado y orden en
+ * memoria. Solo el administrador puede editar o eliminar prendas (también se valida en el
+ * repositorio). Cada cambio de precio o costo queda en el historial de precios.
  */
 @HiltViewModel
 class InventoryViewModel @Inject constructor(
@@ -61,8 +73,9 @@ class InventoryViewModel @Inject constructor(
     val uiState: StateFlow<InventoryUiState> = combine(
         productRepository.observeProducts(),
         filterState,
-        feedbackState
-    ) { products, filter, feedback ->
+        feedbackState,
+        productRepository.observePriceChanges()
+    ) { products, filter, feedback, history ->
         val query = filter.query.trim().lowercase()
         val filtered = products.filter { product ->
             val matchesStatus = when (filter.status) {
@@ -75,16 +88,24 @@ class InventoryViewModel @Inject constructor(
                 product.code.lowercase().contains(query) ||
                 product.description.lowercase().contains(query)
             matchesStatus && matchesOrigin && matchesQuery
-        }.sortedWith(
-            compareByDescending<Product> { it.status == ProductStatus.AVAILABLE }
-                .thenByDescending { it.entryAt }
-        )
+        }.let { list ->
+            when (filter.sort) {
+                StockSort.RECENT -> list.sortedWith(
+                    compareByDescending<Product> { it.status == ProductStatus.AVAILABLE }
+                        .thenByDescending { it.entryAt }
+                )
+                StockSort.PRICE_DESC -> list.sortedByDescending { it.basePriceCents }
+                StockSort.PRICE_ASC -> list.sortedBy { it.basePriceCents }
+                StockSort.DESCRIPTION -> list.sortedBy { it.description.lowercase() }
+            }
+        }
 
         InventoryUiState(
             loading = false,
             products = products,
             filtered = filtered,
             filter = filter,
+            priceHistory = history,
             total = products.size,
             available = products.count { it.status == ProductStatus.AVAILABLE },
             sold = products.count { it.status == ProductStatus.SOLD },
@@ -108,6 +129,10 @@ class InventoryViewModel @Inject constructor(
         filterState.update { it.copy(status = status) }
     }
 
+    fun setSort(sort: StockSort) {
+        filterState.update { it.copy(sort = sort) }
+    }
+
     fun clearFilters() {
         filterState.update { InventoryFilterState(query = it.query) }
     }
@@ -116,7 +141,13 @@ class InventoryViewModel @Inject constructor(
         feedbackState.value = null
     }
 
-    fun updateProduct(product: Product, description: String, basePriceCents: Long, origin: Origin) {
+    fun updateProduct(
+        product: Product,
+        description: String,
+        basePriceCents: Long,
+        origin: Origin,
+        costCents: Long = product.costCents
+    ) {
         val actor = sessionManager.currentUser.value ?: return
         feedbackState.value = null
         viewModelScope.launch {
@@ -126,7 +157,8 @@ class InventoryViewModel @Inject constructor(
                 description = description,
                 basePriceCents = basePriceCents,
                 origin = origin,
-                updatedAt = clock.millis()
+                updatedAt = clock.millis(),
+                costCents = costCents
             ).fold(
                 onSuccess = {
                     feedbackState.value = UiFeedback("Prenda ${product.code} actualizada.", FeedbackKind.SUCCESS)

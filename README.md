@@ -58,8 +58,9 @@ La sesión vive solo en memoria: al cerrar la app (o al restaurar un respaldo) h
 
 ### 2.1 Inicio (Dashboard)
 
-- **Ventas de hoy**, **prendas disponibles en stock** y **efectivo esperado en caja hoy** (`fondo de caja + ventas en efectivo de hoy`).
+- **Ventas de hoy** (con desglose de **efectivo** y **transferencia**), **prendas disponibles en stock** y **efectivo esperado en caja hoy** (`fondo de caja + ventas en efectivo de hoy`; las transferencias no suman a la caja).
 - Accesos rápidos: **Vender**, **Registrar entrada**, **Verificador**; para el administrador además **Importar Excel**, **Reportes** y **Configuración**.
+- Al abrir la app se muestra una **animación de inicio** breve (anillo dorado, monograma MS) antes del login. El login ya **no muestra credenciales** ni usuarios de prueba.
 
 ### 2.2 Registrar entrada de una prenda
 
@@ -67,7 +68,7 @@ Disponible para Administrador y Empleado desde **Inventario → Escanear entrada
 
 1. Escanea el código con la **cámara** (CameraX + ML Kit, modelo incluido en el APK, funciona sin internet y lee todos los formatos de código de barras), con un **lector Bluetooth HID** (se comporta como teclado: escribe el código y envía `Enter`) o escríbelo manualmente.
 2. La app avisa si el código **ya está registrado** (para no duplicar prendas).
-3. Completa **descripción**, **precio base (USD)** y **origen** (`MS Store` o `Redi Store`).
+3. Completa **descripción**, **precio base (USD)**, **costo de compra (opcional, sirve para calcular la ganancia)** y **origen** (`MS Store` o `Redi Store`).
 4. Al guardar, la prenda queda **Disponible** en el inventario. El origen seleccionado se conserva para la siguiente prenda (útil al registrar varias prendas del mismo lote).
 
 ### 2.3 Vender (Nueva venta)
@@ -79,14 +80,17 @@ Disponible para Administrador y Empleado desde **Inventario → Escanear entrada
    - quién hizo el ajuste (nombre y rol).
    
    Si vuelves a escribir el precio base, la prenda deja de figurar como ajustada.
-3. Escribe el **efectivo recibido** (o usa los botones **Exacto**, **$20**, **$50**, **$100**). La app muestra el **vuelto** o cuánto **falta por cubrir**.
+3. Elige la **forma de pago**: **Efectivo** o **Transferencia**.
+   - **Efectivo:** escribe el **efectivo recibido** (o usa los botones **Exacto**, **$20**, **$50**, **$100**). La app muestra el **vuelto** o cuánto **falta por cubrir**. Solo las ventas en efectivo suman al efectivo esperado en caja.
+   - **Transferencia:** no se pide efectivo ni vuelto; el campo se oculta con un aviso. La venta suma a los totales de venta, pero **no** al efectivo de caja.
 4. **Confirmar venta**:
    - Se ejecuta en una **transacción Room**: se revalida que cada prenda siga disponible, se crea la venta y su detalle, y se marcan las prendas como **Vendidas** (se descuenta el stock).
    - Si una prenda ya fue vendida o ya no existe, la operación se cancela completa y se muestra el motivo; no se cobra nada.
-   - Se registran total, efectivo recibido, vuelto, vendedor, fecha y detalle por prenda.
-   - Al terminar se muestra el resumen con el vuelto entregado y el carrito queda vacío para la siguiente venta.
+   - Se registran total, forma de pago, efectivo recibido (si aplica), vuelto, vendedor, fecha, costo y detalle por prenda.
+   - Si ajustaste el precio de venta, queda registrado en el **historial de precios**.
+   - Al terminar se muestra el resumen con la forma de pago y el vuelto (si fue en efectivo), y el carrito queda vacío para la siguiente venta.
 
-> Las ventas son **solo en efectivo** en esta versión. No se registran costos ni ganancias: solo precio base y precio final.
+> Las ventas **no se borran**: el administrador puede **anularlas** desde Reportes (ver 2.5). Las anuladas se conservan en el historial, devuelven las prendas al inventario y dejan de sumar a totales, caja y ganancia.
 
 ### 2.4 Verificador de códigos
 
@@ -100,18 +104,25 @@ Escanea o escribe un código y obtén uno de tres resultados:
 
 Se recalculan automáticamente cuando cambia cualquier dato:
 
-- **Ventas por período** (suma de precios finales): **hoy**, **esta semana** (lunes a hoy), **este mes** (día 1 a hoy) e **histórico**; con cantidad de ventas y prendas.
-- **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = **efectivo esperado en caja**.
+- **Compartir resumen** (envía el resumen del día como texto por WhatsApp u otra app) y **Exportar CSV** (guarda el detalle de todas las ventas con el selector de archivos; incluye anuladas y su motivo).
+- **Ventas por período** (suma de precios finales): **hoy**, **esta semana** (lunes a hoy), **este mes** (día 1 a hoy) e **histórico**; con cantidad de ventas, prendas y desglose de efectivo/transferencia.
+- **Métodos de pago:** efectivo y transferencia, hoy e histórico.
+- **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = **efectivo esperado en caja**; muestra también las transferencias del día (no suman a la caja).
+- **Arqueo de caja:** botón **Arquear caja (contar efectivo)**; se escribe el efectivo contado y una observación opcional, y la app indica si **cuadra**, hay **sobrante** o **faltante**. Cada arqueo queda en el **historial de arqueos** con fecha, quién contó, monto esperado, contado y nota. El efectivo esperado no cambia por arquear.
+- **Ganancia estimada:** ganancia de hoy e histórica = precio final menos costo, solo para prendas con costo registrado; indica cuántas prendas vendidas tienen costo.
 - **Stock por origen:** disponibles y vendidas por `MS Store` / `Redi Store`, y total registrado.
 - **Ventas por origen:** total facturado y prendas vendidas por origen (histórico).
-- **Prendas vendidas:** listado de las últimas 100 ventas (más recientes primero) con precio final, base si fue ajustado, origen, fecha/hora, vendedor y datos de la venta. Los totales incluyen todas las ventas aunque la lista esté limitada a 100.
+- **Ventas:** últimas 30 ventas con forma de pago, vendedor y botón **Anular** (solo administrador). Para anular se exige un **motivo**; la venta queda como **ANULADA** con quién y cuándo la anuló, las prendas vuelven a estar **Disponibles** y la venta deja de sumar a totales, caja y ganancia. El total de ventas anuladas se muestra aparte.
+- **Prendas vendidas:** listado de las últimas 100 (más recientes primero) con precio final, base si fue ajustado, origen, fecha/hora, vendedor, forma de pago, costo y ganancia si tiene costo, y datos de la venta. Tiene **búsqueda** por código, descripción o vendedor. Los totales incluyen todas las ventas aunque la lista esté limitada a 100.
+
+> En **Inventario** el administrador puede **editar** una prenda (descripción, precio base, origen y costo), **eliminar** prendas no vendidas, **ordenar** por recientes / precio mayor / precio menor / A-Z, **filtrar** por origen y estado, y ver el **historial de precios y costos** (quién cambió, cuándo, valor anterior → nuevo, y si fue edición, costo o ajuste en venta). También puede **Imprimir etiquetas PDF** de las prendas disponibles filtradas: PDF A4 con descripción, precio, código de barras **Code 128** y el código en texto, guardado mediante el selector de archivos.
 
 ### 2.6 Fondo de caja y control de efectivo
 
 - El **fondo de caja** (`cashFundCents`) es el **suelto base** que siempre queda en caja para dar vuelto. Se configura en **Ajustes → Fondo de caja (suelto)** (por ejemplo `$50.00`).
 - Cada venta guarda **efectivo recibido** y **vuelto**. El efectivo que realmente entra a caja por una venta es su **total cobrado** (el vuelto ya está descontado).
-- **Efectivo esperado en caja hoy = fondo de caja + suma de totales de las ventas en efectivo de hoy.**
-- Este valor se muestra en **Inicio** y en **Reportes → Caja de hoy**.
+- **Efectivo esperado en caja hoy = fondo de caja + suma de totales de las ventas en efectivo de hoy.** Las ventas por **transferencia** y las ventas **anuladas** no suman.
+- Este valor se muestra en **Inicio** y en **Reportes → Caja de hoy**, donde también se registran los **arqueos de caja** (efectivo contado vs. esperado, con sobrante/faltante y observación).
 
 ### 2.7 Importar Excel/CSV (solo Administrador)
 
@@ -238,6 +249,8 @@ ms-saldos-liquidaciones/
 │  ├─ ui/
 │  │  ├─ auth, dashboard, inventory, entry, sale, verifier,
 │  │  │  imports, reports, settings  # Pantallas + ViewModels
+│  │  ├─ splash/                      # Animación de inicio (anillo dorado + monograma MS)
+│  │  ├─ labels/                      # LabelPdf: etiquetas PDF con código de barras Code 128
 │  │  ├─ components/                  # Componentes reutilizables (CodeInputField, ScannerPanel, …)
 │  │  ├─ navigation/                  # Rutas, scaffolds y NavHost
 │  │  ├─ session/                     # SessionViewModel
@@ -258,7 +271,11 @@ ms-saldos-liquidaciones/
 - **Dinero en centavos:** `Money.parseToCents` acepta `35`, `35.50`, `35,50`, `$ 35.00`, `US$ 35`, `S/ 35`, `1,234.50` y `1.234,50`; `Money.format` muestra `$1,234.50`; `Money.formatPlain` muestra `1234.50` (para editar).
 - **Venta atómica:** `SaleRepositoryImpl.confirmSale` corre dentro de `db.withTransaction`. Las reglas de stock están en `SaleStockPolicy` (puro): `validateAvailability` y `applySale`.
 - **Fechas:** los reportes usan la zona horaria local del celular (`Clock` / `ZoneId.systemDefault()`); la semana empieza el **lunes** y el mes el **día 1**.
-- **Códigos:** se normalizan con `trim()`; se guardan como texto y son únicos por índice en Room. La cámara lee todos los formatos; para etiquetas impresas se recomienda **Code 128**, que admite códigos alfanuméricos de longitud variable.
+- **Códigos:** se normalizan con `trim()`; se guardan como texto y son únicos por índice en Room. La cámara lee todos los formatos; la app genera etiquetas imprimibles con **Code 128** (juego B, `Code128.kt` + `LabelPdf.kt`), que admite códigos alfanuméricos de longitud variable.
+- **Pagos y anulaciones:** `PaymentMethod { CASH, TRANSFER }` y `SaleStatus { COMPLETED, VOIDED }`. Las transferencias se guardan con efectivo recibido y vuelto en 0 y no suman a la caja. Anular es exclusivo del administrador, exige motivo y devuelve las prendas a **Disponible** dentro de la misma transacción; la venta no se borra.
+- **Base de datos Room v2:** migración explícita `MIGRATION_1_2` (sin borrado destructivo) que agrega forma de pago, estado/anulación y costos, y crea `cash_counts` (arqueos) y `price_history` (historial de precios y costos). El respaldo JSON mantiene `schemaVersion = 1` y es compatible con respaldos viejos (los campos nuevos toman valores por defecto: efectivo, completada, costo 0, sin arqueos ni historial).
+- **Ganancia:** solo se calcula con prendas que tienen `costCents > 0`; el costo se guarda como foto en cada ítem de venta al momento de vender.
+- **Archivos exportados:** CSV de ventas y PDF de etiquetas se guardan con el selector de Android (SAF, `CreateDocument`), sin permisos de almacenamiento. El resumen del día se comparte como texto con `Intent.ACTION_SEND`.
 - **Escaneo:** `CodeInputField` combina cámara (`ScannerPanel`), lector Bluetooth HID (eventos de teclado `Enter`/`NumPadEnter`) y teclado en pantalla; `ScannerPanel` aplica un antirrebote de 2,2 s por código para no agregar dos veces la misma prenda.
 
 ---
@@ -336,7 +353,7 @@ Pasos que realiza:
 1. Configura **JDK 17 (Temurin)** y Gradle con caché.
 2. Ejecuta `./gradlew --no-daemon testDebugUnitTest assembleDebug`.
 3. Renombra el APK a `ms-saldos-liquidaciones-v1.0.<número_de_ejecución>.apk` y lo sube como **artefacto** del workflow.
-4. Si es un push a `main`, crea el **tag automático** `v1.0.<número_de_ejecución>` y publica un **GitHub Release** con el APK adjunto, notas generadas automáticamente e instrucciones de instalación.
+4. Si es un push a `main`, crea el **tag automático** `v1.1.<número_de_ejecución>` y publica un **GitHub Release** con el APK adjunto, notas generadas automáticamente e instrucciones de instalación.
 
 Para descargar el APK: pestaña **Releases** del repositorio → elige la última versión → sección **Assets** → `ms-saldos-liquidaciones-v….apk`.
 
@@ -356,11 +373,11 @@ Las pruebas unitarias JVM (JUnit 4 + `kotlinx-coroutines-test` + `org.json`) cub
 | `domain/usecase/settings/UpdateCashFundUseCaseTest.kt` | Fondo de caja: rechaza negativo, permite 0 y guarda montos positivos. |
 | `domain/usecase/inventory/VerifyCodeUseCaseTest.kt` | Verificador: no registrado, disponible con datos/precio, vendida con datos de venta; también sin detalle de venta. |
 | `domain/usecase/sales/SaleMathTest.kt` | Totales del carrito con precios finales, vuelto, monto faltante y efectivo esperado en caja. |
-| `domain/usecase/sales/ConfirmSaleUseCaseTest.kt` | Validaciones previas (carrito vacío, precio negativo, prenda repetida, efectivo insuficiente) y delegación al repositorio. |
+| `domain/usecase/sales/ConfirmSaleUseCaseTest.kt` | Validaciones previas (carrito vacío, precio negativo, prenda repetida, efectivo insuficiente), venta por transferencia (no exige efectivo y pasa 0) y efectivo por defecto. |
 | `domain/usecase/sales/SaleStockPolicyTest.kt` | **Descuento de stock:** revalidación de disponibilidad y paso de Disponible a Vendida con `soldAt`/`saleId`; inmutabilidad. |
 | `domain/usecase/inventory/ImportUseCasesTest.kt` | Vista previa de importación (nuevas, existentes disponibles/vendidas, errores, duplicados) e importación (solo actualiza disponibles, nunca vendidas). |
-| `domain/usecase/reports/ReportCalculatorTest.kt` | Stock, totales por día/semana/mes/histórico, ventas por origen y caja (fondo + ventas de hoy). |
-| `data/backup/BackupCodecTest.kt` | Respaldo JSON: ida y vuelta, formato legible, rechazo de archivos ajenos/corruptos/versión incorrecta. |
+| `domain/usecase/reports/ReportCalculatorTest.kt` | Stock, totales por día/semana/mes/histórico, ventas por origen, caja (fondo + ventas en efectivo de hoy), transferencias que no suman a caja, anuladas excluidas y ganancia solo con costo registrado. |
+| `data/backup/BackupCodecTest.kt` | Respaldo JSON: ida y vuelta, formato legible, rechazo de archivos ajenos/corruptos/versión incorrecta y compatibilidad con respaldos viejos sin los campos nuevos. |
 | `data/excel/CsvTableReaderTest.kt` | Separadores `,` `;` tabulador, comillas, saltos de línea, BOM, Windows-1252. |
 | `data/excel/ImportParserTest.kt` | Encabezados con tildes/alias, `.csv`, `.xlsx` real construido en memoria (sharedStrings, inlineStr, celdas dispersas), archivos vacíos/corruptos. |
 
@@ -394,9 +411,11 @@ Para reemplazarlos por los definitivos, sustituye los archivos **con el mismo no
 
 - **Un solo celular / un solo usuario a la vez:** los datos viven en la base Room del dispositivo; no hay sincronización entre equipos.
 - **Sin Google Drive todavía:** el respaldo automático es local (carpeta interna de la app) y el respaldo manual se exporta con el selector de Android. La copia automática a Google Drive está planificada para la **Fase 2**.
-- **Solo efectivo:** no se registran pagos con tarjeta, transferencias, mixtos ni créditos.
+- **Pagos:** solo **efectivo** y **transferencia** (se registra como forma de pago, sin conciliación bancaria); no hay tarjeta, pagos mixtos ni créditos.
 - **Sin facturación ni impuestos:** no emite comprobantes tributarios; es control interno de inventario y caja.
-- **Sin costo/ganancia:** no se registra costo de compra ni margen por prenda; solo precio base y precio final.
+- **Anulaciones:** una venta anulada se conserva como historial (no se borra) y devuelve las prendas como disponibles; si una prenda ya se revendió después, no se toca. No hay devolución parcial por ítem.
+- **Firma del APK:** el APK publicado es **debug**; la firma propia de release (keystore) queda para cuando el cliente entregue su clave.
+- **Animación de inicio:** dura ~2 segundos; se muestra una vez por apertura de la app.
 - **Importación `.xlsx` básica:** lee la **primera hoja** del libro; no interpreta fórmulas (usa el último valor guardado por Excel), fechas, celdas combinadas ni imágenes. Si una celda de precio viene como fórmula sin valor guardado, se marca como precio vacío. Para archivos muy grandes (cerca de 15 MB) la lectura puede tardar unos segundos.
 - **Cámara:** el escaneo requiere permiso de cámara y buena iluminación; si el celular no tiene cámara, siempre se puede usar el lector Bluetooth o el ingreso manual.
 - **Lector Bluetooth:** debe estar configurado en modo **HID / teclado** y terminar cada lectura con `Enter`. La app no usa Bluetooth clásico ni BLE propietario.

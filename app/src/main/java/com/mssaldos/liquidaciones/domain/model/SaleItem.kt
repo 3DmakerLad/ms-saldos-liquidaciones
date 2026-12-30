@@ -10,6 +10,8 @@ data class SaleItem(
     val origin: Origin,
     val basePriceCents: Long,
     val salePriceCents: Long,
+    /** Costo de compra de la prenda al momento de la venta (0 = no registrado). */
+    val costCents: Long = 0L,
     val priceChanged: Boolean,
     val priceChangedByUserId: Long?,
     val priceChangedByName: String?
