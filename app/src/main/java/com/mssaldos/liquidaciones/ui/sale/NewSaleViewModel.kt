@@ -30,22 +30,13 @@ data class NewSaleUiState(
     val addingFeedback: UiFeedback? = null,
     val items: List<SaleDraftItem> = emptyList(),
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
-    val cashText: String = "",
     val cashFundCents: Long = 0L,
     val confirming: Boolean = false,
     val saleError: String? = null,
     val completedSale: Sale? = null
 ) {
+    /** Suma de los precios finales del carrito (ya incluye cualquier rebaja hecha por el vendedor). */
     val totalCents: Long get() = items.sumOf { it.salePriceCents }
-
-    /** Efectivo recibido según el texto escrito (0 si está vacío o no es válido). */
-    val cashReceivedCents: Long get() = Money.parseToCents(cashText) ?: 0L
-
-    val changeCents: Long get() = SaleMath.changeCents(totalCents, cashReceivedCents)
-
-    val missingCents: Long get() = SaleMath.missingCents(totalCents, cashReceivedCents)
-
-    val cashEnough: Boolean get() = items.isNotEmpty() && SaleMath.isCashEnough(totalCents, cashReceivedCents)
 
     val isCash: Boolean get() = paymentMethod == PaymentMethod.CASH
 
@@ -55,8 +46,10 @@ data class NewSaleUiState(
 }
 
 /**
- * Nueva venta: carrito por escaneo, ajuste de precio por ítem (Administrador y Empleado; queda
- * registrado quién lo cambió), efectivo recibido/vuelto y confirmación atómica que descuenta stock.
+ * Nueva venta: carrito por escaneo, rebaja de precio por ítem (Administrador y Empleado; queda
+ * registrado quién la hizo), forma de pago (efectivo o transferencia) y confirmación atómica que
+ * descuenta stock. No se maneja vuelto: en efectivo se cobra exactamente el total del carrito y
+ * en transferencia se registra ese mismo total sin tocar la caja de efectivo.
  */
 @HiltViewModel
 class NewSaleViewModel @Inject constructor(
@@ -205,7 +198,6 @@ class NewSaleViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 items = emptyList(),
-                cashText = "",
                 addingFeedback = null,
                 saleError = null
             )
@@ -231,12 +223,12 @@ class NewSaleViewModel @Inject constructor(
                 val updated = item.withSalePrice(newPriceCents, actor)
                 message = if (updated.priceChanged) {
                     UiFeedback(
-                        "Precio de ${item.code} ajustado de ${Money.format(item.basePriceCents)} a ${Money.format(newPriceCents)} por ${actor.displayName}.",
+                        "Precio de venta de ${item.code}: ${Money.format(newPriceCents)} (etiqueta ${Money.format(item.basePriceCents)}) por ${actor.displayName}.",
                         FeedbackKind.INFO
                     )
                 } else {
                     UiFeedback(
-                        "Precio de ${item.code} restablecido a su precio base ${Money.format(item.basePriceCents)}.",
+                        "Precio de venta de ${item.code} restablecido al de etiqueta: ${Money.format(item.basePriceCents)}.",
                         FeedbackKind.INFO
                     )
                 }
@@ -251,44 +243,10 @@ class NewSaleViewModel @Inject constructor(
 
     // ---------------------------------------------------------------- Forma de pago
 
-    /** Cambia entre efectivo y transferencia. Al pasar a transferencia se limpia el efectivo. */
+    /** Cambia entre efectivo y transferencia. El total del carrito no cambia. */
     fun onPaymentMethodChange(method: PaymentMethod) {
         if (_uiState.value.confirming) return
-        _uiState.update { state ->
-            if (method == PaymentMethod.TRANSFER) {
-                state.copy(paymentMethod = method, cashText = "", saleError = null)
-            } else {
-                state.copy(paymentMethod = method, saleError = null)
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------- Efectivo
-
-    fun onCashChange(value: String) {
-        _uiState.update { it.copy(cashText = value, saleError = null) }
-    }
-
-    fun setExactCash() {
-        val total = _uiState.value.totalCents
-        if (total <= 0) return
-        _uiState.update { it.copy(cashText = Money.formatPlain(total), saleError = null) }
-    }
-
-    fun setCashAmount(cents: Long) {
-        _uiState.update { it.copy(cashText = Money.formatPlain(cents.coerceAtLeast(0L)), saleError = null) }
-    }
-
-    fun addCash(cents: Long) {
-        if (cents <= 0) return
-        _uiState.update { state ->
-            val next = (state.cashReceivedCents + cents).coerceAtLeast(0L)
-            state.copy(cashText = if (next == 0L) "" else Money.formatPlain(next), saleError = null)
-        }
-    }
-
-    fun clearCash() {
-        _uiState.update { it.copy(cashText = "", saleError = null) }
+        _uiState.update { it.copy(paymentMethod = method, saleError = null) }
     }
 
     // ---------------------------------------------------------------- Confirmar
@@ -300,46 +258,25 @@ class NewSaleViewModel @Inject constructor(
             _uiState.update { it.copy(saleError = "Agrega al menos una prenda a la venta.") }
             return
         }
-        val paymentMethod = state.paymentMethod
-        var cashReceived = 0L
-        if (paymentMethod == PaymentMethod.CASH) {
-            val parsedCash = Money.parseToCents(state.cashText)
-            if (parsedCash == null) {
-                _uiState.update {
-                    it.copy(
-                        saleError = if (state.cashText.isBlank()) {
-                            "Escribe el efectivo recibido para calcular el vuelto."
-                        } else {
-                            "El efectivo recibido no es un monto válido. Escribe solo números, por ejemplo 50.00"
-                        }
-                    )
-                }
-                return
-            }
-            if (!SaleMath.isCashEnough(state.totalCents, parsedCash)) {
-                _uiState.update {
-                    it.copy(
-                        saleError = "El efectivo recibido no alcanza. Faltan ${Money.format(SaleMath.missingCents(state.totalCents, parsedCash))}."
-                    )
-                }
-                return
-            }
-            cashReceived = parsedCash
+        if (state.totalCents < 0) {
+            _uiState.update { it.copy(saleError = "El total de la venta no puede ser negativo.") }
+            return
         }
         val seller = sessionManager.currentUser.value ?: run {
             _uiState.update { it.copy(saleError = "Tu sesión terminó. Vuelve a iniciar sesión.") }
             return
         }
+        // Sin vuelto: en efectivo se registra exactamente el total del carrito; en transferencia, 0.
+        val cashReceived = if (state.paymentMethod == PaymentMethod.CASH) state.totalCents else 0L
 
         _uiState.update { it.copy(confirming = true, saleError = null) }
         viewModelScope.launch {
-            when (val result = confirmSaleUseCase(seller, state.items, cashReceived, paymentMethod)) {
+            when (val result = confirmSaleUseCase(seller, state.items, cashReceived, state.paymentMethod)) {
                 is ConfirmSaleResult.Success -> _uiState.update {
                     it.copy(
                         confirming = false,
                         items = emptyList(),
                         paymentMethod = PaymentMethod.CASH,
-                        cashText = "",
                         codeInput = "",
                         addingFeedback = null,
                         saleError = null,

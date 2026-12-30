@@ -59,8 +59,8 @@ object ReportExports {
      * CSV de ventas para abrir en Excel: una fila por prenda vendida (cada prenda es una unidad).
      * Incluye todas las ventas, también las anuladas (marcadas como "Anulada" para excluirlas).
      * Columnas: Venta, Fecha, Hora, Estado, Forma de pago, Vendedor, Código, Descripción, Origen,
-     * Precio base USD, Precio final USD, Costo USD, Ganancia USD, Efectivo recibido USD,
-     * Vuelto USD, Motivo de anulación.
+     * Precio etiqueta USD, Precio de venta USD, Costo USD, Ganancia USD, Motivo de anulación.
+     * El precio de venta es el realmente cobrado (con la rebaja hecha en el carrito); no hay vueltos.
      */
     fun salesCsv(sales: List<Sale>, saleItems: List<SaleItem>, zone: ZoneId): String {
         val itemsBySale = saleItems.groupBy { it.saleId }
@@ -69,8 +69,8 @@ object ReportExports {
             listOf(
                 "Venta", "Fecha", "Hora", "Estado", "Forma de pago", "Vendedor",
                 "Codigo", "Descripcion", "Origen",
-                "Precio base USD", "Precio final USD", "Costo USD", "Ganancia USD",
-                "Efectivo recibido USD", "Vuelto USD", "Motivo anulacion"
+                "Precio etiqueta USD", "Precio venta USD", "Costo USD", "Ganancia USD",
+                "Motivo anulacion"
             ).joinToString(",") { csvField(it) }
         )
         sales.sortedWith(compareBy<Sale> { it.createdAt }.thenBy { it.id }).forEach { sale ->
@@ -115,7 +115,6 @@ object ReportExports {
         costCents: Long,
         hasCost: Boolean
     ): String {
-        val isCash = sale.isCash
         val profitCents = if (hasCost) finalCents - costCents else null
         return listOf(
             sale.id.toString(),
@@ -131,8 +130,6 @@ object ReportExports {
             Money.formatPlain(finalCents),
             if (hasCost) Money.formatPlain(costCents) else "",
             profitCents?.let { Money.formatPlain(it) } ?: "",
-            if (isCash) Money.formatPlain(sale.cashReceivedCents) else "",
-            if (isCash) Money.formatPlain(sale.changeCents) else "",
             if (sale.status == SaleStatus.VOIDED) sale.voidReason.orEmpty() else ""
         ).joinToString(",") { csvField(it) }
     }

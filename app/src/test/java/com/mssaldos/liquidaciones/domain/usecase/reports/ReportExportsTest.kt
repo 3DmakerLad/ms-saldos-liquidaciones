@@ -52,14 +52,16 @@ class ReportExportsTest {
 
         assertTrue(lines.first().contains("Forma de pago"))
         assertTrue(lines.first().contains("Ganancia USD"))
+        assertTrue(lines.first().contains("Precio venta USD"))
         assertTrue(lines.first().contains("Motivo anulacion"))
+        assertTrue(!lines.first().contains("Vuelto"))
         assertTrue(lines[1].contains("Efectivo"))
         assertTrue(lines[1].contains("18.00")) // ganancia 30.00 - 12.00
         assertTrue(lines[1].contains("\"Casaca, jean \"\"azul\"\"\""))
         assertTrue(lines[2].contains("Anulada"))
         assertTrue(lines[2].contains("Transferencia"))
         assertTrue(lines[2].contains("Error de cobro"))
-        // La venta por transferencia no debe mostrar efectivo recibido.
+        // La venta por transferencia no tiene costo ni ganancia; solo el motivo de anulación.
         assertTrue(lines[2].contains(",,,Error de cobro"))
     }
 

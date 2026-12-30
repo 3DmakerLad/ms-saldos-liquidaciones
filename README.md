@@ -74,21 +74,21 @@ Disponible para Administrador y Empleado desde **Inventario → Escanear entrada
 ### 2.3 Vender (Nueva venta)
 
 1. Escanea cada prenda con la cámara, el lector Bluetooth o el campo de código. Se rechazan códigos no registrados, prendas ya vendidas y prendas repetidas en la misma venta.
-2. Opcionalmente pulsa **Cambiar precio** en una prenda del carrito para fijar el **precio final**. Se guardan:
-   - precio base,
-   - precio final,
-   - quién hizo el ajuste (nombre y rol).
+2. El **precio de la etiqueta es solo una referencia**. En cada prenda del carrito pulsa **Ingresar precio**, escribe el **precio real de venta** y guarda. Ejemplo: la etiqueta dice `$30.00` y el cliente pide rebaja: el vendedor escribe `28.00` y la prenda pasa a venderse a `$28.00` (el precio de la etiqueta en el inventario no cambia). Se guardan:
+   - precio de etiqueta (referencia),
+   - precio de venta ingresado,
+   - quién lo ingresó (nombre y rol).
    
-   Si vuelves a escribir el precio base, la prenda deja de figurar como ajustada.
-3. Elige la **forma de pago**: **Efectivo** o **Transferencia**.
-   - **Efectivo:** escribe el **efectivo recibido** (o usa los botones **Exacto**, **$20**, **$50**, **$100**). La app muestra el **vuelto** o cuánto **falta por cubrir**. Solo las ventas en efectivo suman al efectivo esperado en caja.
-   - **Transferencia:** no se pide efectivo ni vuelto; el campo se oculta con un aviso. La venta suma a los totales de venta, pero **no** al efectivo de caja.
+   Si vuelves a escribir el valor de la etiqueta, la prenda deja de figurar como rebajada. Lo pueden hacer Administrador y Empleado, en efectivo o transferencia.
+3. Elige la **forma de pago**: **Efectivo** o **Transferencia**. **No se manejan vueltos**: se cobra exactamente el total del carrito (ya con las rebajas).
+   - **Efectivo:** el total suma al efectivo esperado en caja. La app muestra un aviso con el monto exacto que se registrará.
+   - **Transferencia:** se registra el mismo total y **no** suma al efectivo de caja. Confirma solo cuando verifiques que el dinero llegó a la cuenta.
 4. **Confirmar venta**:
    - Se ejecuta en una **transacción Room**: se revalida que cada prenda siga disponible, se crea la venta y su detalle, y se marcan las prendas como **Vendidas** (se descuenta el stock).
    - Si una prenda ya fue vendida o ya no existe, la operación se cancela completa y se muestra el motivo; no se cobra nada.
-   - Se registran total, forma de pago, efectivo recibido (si aplica), vuelto, vendedor, fecha, costo y detalle por prenda.
-   - Si ajustaste el precio de venta, queda registrado en el **historial de precios**.
-   - Al terminar se muestra el resumen con la forma de pago y el vuelto (si fue en efectivo), y el carrito queda vacío para la siguiente venta.
+   - Se registran total, forma de pago, vendedor, fecha, costo y detalle por prenda (con el precio de venta real).
+   - Si ingresaste un precio distinto al de la etiqueta, queda registrado en el **historial de precios**.
+   - Al terminar se muestra el resumen con la forma de pago y el monto cobrado, y el carrito queda vacío para la siguiente venta.
 
 > Las ventas **no se borran**: el administrador puede **anularlas** desde Reportes (ver 2.5). Las anuladas se conservan en el historial, devuelven las prendas al inventario y dejan de sumar a totales, caja y ganancia.
 
@@ -105,7 +105,7 @@ Escanea o escribe un código y obtén uno de tres resultados:
 Se recalculan automáticamente cuando cambia cualquier dato:
 
 - **Compartir resumen** (envía el resumen del día como texto por WhatsApp u otra app) y **Exportar CSV** (guarda el detalle de todas las ventas con el selector de archivos; incluye anuladas y su motivo).
-- **Ventas por período** (suma de precios finales): **hoy**, **esta semana** (lunes a hoy), **este mes** (día 1 a hoy) e **histórico**; con cantidad de ventas, prendas y desglose de efectivo/transferencia.
+- **Ventas por período** (suma de los precios de venta reales, con rebajas): **hoy**, **esta semana** (lunes a hoy), **este mes** (día 1 a hoy) e **histórico**; con cantidad de ventas, prendas y desglose de efectivo/transferencia.
 - **Métodos de pago:** efectivo y transferencia, hoy e histórico.
 - **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = **efectivo esperado en caja**; muestra también las transferencias del día (no suman a la caja).
 - **Arqueo de caja:** botón **Arquear caja (contar efectivo)**; se escribe el efectivo contado y una observación opcional, y la app indica si **cuadra**, hay **sobrante** o **faltante**. Cada arqueo queda en el **historial de arqueos** con fecha, quién contó, monto esperado, contado y nota. El efectivo esperado no cambia por arquear.
@@ -120,7 +120,7 @@ Se recalculan automáticamente cuando cambia cualquier dato:
 ### 2.6 Fondo de caja y control de efectivo
 
 - El **fondo de caja** (`cashFundCents`) es el **suelto base** que siempre queda en caja para dar vuelto. Se configura en **Ajustes → Fondo de caja (suelto)** (por ejemplo `$50.00`).
-- Cada venta guarda **efectivo recibido** y **vuelto**. El efectivo que realmente entra a caja por una venta es su **total cobrado** (el vuelto ya está descontado).
+- No se manejan vueltos: cada venta en efectivo entra a caja por su **precio de venta real** (ya con la rebaja hecha en el carrito).
 - **Efectivo esperado en caja hoy = fondo de caja + suma de totales de las ventas en efectivo de hoy.** Las ventas por **transferencia** y las ventas **anuladas** no suman.
 - Este valor se muestra en **Inicio** y en **Reportes → Caja de hoy**, donde también se registran los **arqueos de caja** (efectivo contado vs. esperado, con sobrante/faltante y observación).
 
@@ -272,7 +272,7 @@ ms-saldos-liquidaciones/
 - **Venta atómica:** `SaleRepositoryImpl.confirmSale` corre dentro de `db.withTransaction`. Las reglas de stock están en `SaleStockPolicy` (puro): `validateAvailability` y `applySale`.
 - **Fechas:** los reportes usan la zona horaria local del celular (`Clock` / `ZoneId.systemDefault()`); la semana empieza el **lunes** y el mes el **día 1**.
 - **Códigos:** se normalizan con `trim()`; se guardan como texto y son únicos por índice en Room. La cámara lee todos los formatos; la app genera etiquetas imprimibles con **Code 128** (juego B, `Code128.kt` + `LabelPdf.kt`), que admite códigos alfanuméricos de longitud variable.
-- **Pagos y anulaciones:** `PaymentMethod { CASH, TRANSFER }` y `SaleStatus { COMPLETED, VOIDED }`. Las transferencias se guardan con efectivo recibido y vuelto en 0 y no suman a la caja. Anular es exclusivo del administrador, exige motivo y devuelve las prendas a **Disponible** dentro de la misma transacción; la venta no se borra.
+- **Pagos y anulaciones:** `PaymentMethod { CASH, TRANSFER }` y `SaleStatus { COMPLETED, VOIDED }`. No hay vueltos: en efectivo se cobra el total exacto del carrito (los campos heredados `cashReceivedCents`/`changeCents` guardan el total y 0) y en transferencia ambos quedan en 0; las transferencias no suman a la caja. El precio de etiqueta es referencia: el vendedor ingresa el precio real de venta por prenda y la diferencia queda en `price_history` y en `sale_items`. Anular es exclusivo del administrador, exige motivo y devuelve las prendas a **Disponible** dentro de la misma transacción; la venta no se borra.
 - **Base de datos Room v2:** migración explícita `MIGRATION_1_2` (sin borrado destructivo) que agrega forma de pago, estado/anulación y costos, y crea `cash_counts` (arqueos) y `price_history` (historial de precios y costos). El respaldo JSON mantiene `schemaVersion = 1` y es compatible con respaldos viejos (los campos nuevos toman valores por defecto: efectivo, completada, costo 0, sin arqueos ni historial).
 - **Ganancia:** solo se calcula con prendas que tienen `costCents > 0`; el costo se guarda como foto en cada ítem de venta al momento de vender.
 - **Archivos exportados:** CSV de ventas y PDF de etiquetas se guardan con el selector de Android (SAF, `CreateDocument`), sin permisos de almacenamiento. El resumen del día se comparte como texto con `Intent.ACTION_SEND`.
@@ -411,7 +411,7 @@ Para reemplazarlos por los definitivos, sustituye los archivos **con el mismo no
 
 - **Un solo celular / un solo usuario a la vez:** los datos viven en la base Room del dispositivo; no hay sincronización entre equipos.
 - **Sin Google Drive todavía:** el respaldo automático es local (carpeta interna de la app) y el respaldo manual se exporta con el selector de Android. La copia automática a Google Drive está planificada para la **Fase 2**.
-- **Pagos:** solo **efectivo** y **transferencia** (se registra como forma de pago, sin conciliación bancaria); no hay tarjeta, pagos mixtos ni créditos.
+- **Pagos:** solo **efectivo** y **transferencia** (se registra como forma de pago, sin conciliación bancaria); no hay tarjeta, pagos mixtos ni créditos. **No se calcula vuelto**: se cobra el total con la rebaja ya aplicada.
 - **Sin facturación ni impuestos:** no emite comprobantes tributarios; es control interno de inventario y caja.
 - **Anulaciones:** una venta anulada se conserva como historial (no se borra) y devuelve las prendas como disponibles; si una prenda ya se revendió después, no se toca. No hay devolución parcial por ítem.
 - **Firma del APK:** el APK publicado es **debug**; la firma propia de release (keystore) queda para cuando el cliente entregue su clave.

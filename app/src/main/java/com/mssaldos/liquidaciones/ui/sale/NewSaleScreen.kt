@@ -79,7 +79,7 @@ import com.mssaldos.liquidaciones.ui.theme.MsSuccessContainer
 
 /**
  * Nueva venta (Vender): carrito por escaneo, ajuste de precio por prenda, pago en efectivo con
- * cálculo de vuelto y confirmación. Al confirmar, las prendas se descuentan del stock.
+ * rebaja del precio de etiqueta y confirmación. Al confirmar, las prendas se descuentan del stock.
  */
 @Composable
 fun NewSaleScreen(
@@ -290,7 +290,34 @@ fun NewSaleScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(MsSpacing.md))
 
-                    if (!state.isCash) {
+                    if (state.isCash) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MsSuccessContainer, RoundedCornerShape(14.dp))
+                                .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Payments,
+                                contentDescription = null,
+                                tint = MsSuccess,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(MsSpacing.sm))
+                            Text(
+                                text = if (state.items.isEmpty()) {
+                                    "Cobro en efectivo: se registrará exactamente el total de la venta, sin vueltos. " +
+                                        "Puedes rebajar el precio de una prenda con \"Ingresar precio\"."
+                                } else {
+                                    "Cobro en efectivo: se registrará exactamente ${Money.format(state.totalCents)} " +
+                                        "en caja, sin vueltos. Si el cliente pide rebaja, usa \"Ingresar precio\" en la prenda."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MsSuccess
+                            )
+                        }
+                    } else {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -306,138 +333,29 @@ fun NewSaleScreen(
                             )
                             Spacer(modifier = Modifier.width(MsSpacing.sm))
                             Text(
-                                text = "Cobro por transferencia: no se pide efectivo ni se calcula vuelto. " +
-                                    "Confirma solo cuando verifiques que el dinero llegó a la cuenta. " +
-                                    "Esta venta no suma al efectivo esperado en caja.",
+                                text = if (state.items.isEmpty()) {
+                                    "Cobro por transferencia: se registra el total de la venta y no suma al efectivo de caja. " +
+                                        "Puedes rebajar el precio de una prenda con \"Ingresar precio\"."
+                                } else {
+                                    "Cobro por transferencia: se registrará ${Money.format(state.totalCents)} y no suma " +
+                                        "al efectivo de caja. Confirma solo cuando verifiques que el dinero llegó a la cuenta. " +
+                                        "Si el cliente pide rebaja, usa \"Ingresar precio\" en la prenda."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MsGoldLight
                             )
                         }
-                    } else {
-                        OutlinedTextField(
-                            value = state.cashText,
-                        onValueChange = viewModel::onCashChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Efectivo recibido (USD)") },
-                        placeholder = {
-                            Text(if (state.totalCents > 0) "Ej.: ${Money.formatPlain(state.totalCents)}" else "0.00")
-                        },
-                        leadingIcon = { Icon(imageVector = Icons.Rounded.Payments, contentDescription = null) },
-                        trailingIcon = {
-                            if (state.cashText.isNotEmpty()) {
-                                IconButton(
-                                    onClick = viewModel::clearCash,
-                                    enabled = !state.confirming
-                                ) {
-                                    Icon(imageVector = Icons.Rounded.Close, contentDescription = "Borrar efectivo")
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        enabled = !state.confirming,
-                        colors = msTextFieldColors(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = MaterialTheme.shapes.medium
-                    )
-
-                    Spacer(modifier = Modifier.height(MsSpacing.sm))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(MsSpacing.sm)
-                    ) {
-                        val total = state.totalCents
-                        val received = state.cashReceivedCents
-                        MsChoiceChip(
-                            text = "Exacto",
-                            selected = total > 0 && state.cashText.isNotBlank() && received == total,
-                            onClick = viewModel::setExactCash
-                        )
-                        listOf(2000L, 5000L, 10000L).forEach { bill ->
-                            MsChoiceChip(
-                                text = Money.format(bill).removeSuffix(".00"),
-                                selected = state.cashText.isNotBlank() && received == bill && bill != total,
-                                onClick = { viewModel.setCashAmount(bill) }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(MsSpacing.md))
-
-                    when {
-                        state.items.isEmpty() -> {
-                            Text(
-                                text = "Cuando agregues prendas podrás calcular el vuelto.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        state.cashText.isBlank() -> {
-                            Text(
-                                text = "Escribe el efectivo que entrega el cliente. El vuelto se calcula automáticamente.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        state.cashEnough -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MsSuccessContainer, RoundedCornerShape(14.dp))
-                                    .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "VUELTO",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MsSuccess,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = Money.format(state.changeCents),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MsSuccess
-                                )
-                            }
-                        }
-
-                        else -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MsErrorContainer, RoundedCornerShape(14.dp))
-                                    .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "FALTA POR CUBRIR",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MsError,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = Money.format(state.missingCents),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MsError
-                                )
-                            }
-                        }
-                    }
                     }
 
                     Spacer(modifier = Modifier.height(MsSpacing.sm))
                     Text(
                         text = if (state.isCash) {
-                            "Fondo de caja para dar suelto: ${Money.format(state.cashFundCents)}. " +
+                            "El efectivo esperado en caja hoy incluye el fondo de ${Money.format(state.cashFundCents)}. " +
                                 "Si confirmas esta venta, el efectivo esperado en caja será " +
-                                "${Money.format(state.expectedCashAfterSaleCents)} (fondo + venta)."
+                                "${Money.format(state.expectedCashAfterSaleCents)}."
                         } else {
-                            "Fondo de caja: ${Money.format(state.cashFundCents)}. El efectivo esperado en caja " +
-                                "sigue siendo ${Money.format(state.expectedCashAfterSaleCents)} porque la transferencia " +
+                            "El efectivo esperado en caja sigue siendo " +
+                                "${Money.format(state.expectedCashAfterSaleCents)} porque la transferencia " +
                                 "no entra al efectivo de caja."
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -550,14 +468,21 @@ private fun CartItemCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (item.priceChanged) {
-                        "Precio base ${Money.format(item.basePriceCents)}"
-                    } else {
-                        "Precio base"
-                    },
+                    text = "Etiqueta (referencia)",
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = Money.format(item.basePriceCents),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textDecoration = if (item.priceChanged) TextDecoration.LineThrough else null
+                )
+                Spacer(modifier = Modifier.height(MsSpacing.xxs))
+                Text(
+                    text = "Precio de venta",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = Money.format(item.salePriceCents),
@@ -572,15 +497,15 @@ private fun CartItemCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(MsSpacing.xs))
-                Text("Cambiar precio", style = MaterialTheme.typography.labelLarge)
+                Text("Ingresar precio", style = MaterialTheme.typography.labelLarge)
             }
         }
 
         if (item.priceChanged) {
             Spacer(modifier = Modifier.height(MsSpacing.xxs))
             Text(
-                text = "Precio final ajustado por ${item.priceChangedByName ?: "usuario"} " +
-                    "(base ${Money.format(item.basePriceCents)} → final ${Money.format(item.salePriceCents)}).",
+                text = "Se vende a ${Money.format(item.salePriceCents)} (etiqueta ${Money.format(item.basePriceCents)}). " +
+                    "Precio ingresado por ${item.priceChangedByName ?: "usuario"}.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MsGoldLight
             )
@@ -606,7 +531,7 @@ private fun PriceEditDialog(
         shape = MaterialTheme.shapes.extraLarge,
         title = {
             Column {
-                Text("Cambiar precio de venta", style = MaterialTheme.typography.titleLarge)
+                Text("Precio de venta", style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.height(MsSpacing.xxs))
                 Text(
                     text = "${item.description} · ${item.code}",
@@ -620,29 +545,31 @@ private fun PriceEditDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MsSpacing.sm)) {
                 Text(
-                    text = "Precio base: ${Money.format(item.basePriceCents)}",
+                    text = "Precio de etiqueta (solo referencia): ${Money.format(item.basePriceCents)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 OutlinedTextField(
                     value = priceText,
                     onValueChange = { priceText = it; error = null },
-                    label = { Text("Precio final (USD)") },
+                    label = { Text("Precio al que se vende (USD)") },
+                    placeholder = { Text("Ej.: 28.00") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = msTextFieldColors(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
                 Text(
-                    text = "El precio final puede ser mayor o menor que el base. Quedará registrado que " +
-                        "${actor.displayName} (${actor.role.label}) hizo el ajuste.",
+                    text = "Escribe el precio real de la venta (por ejemplo 28.00 aunque la etiqueta diga 30.00). " +
+                        "La etiqueta solo es una referencia: la prenda no cambia de precio en el inventario. " +
+                        "Quedará registrado que ${actor.displayName} (${actor.role.label}) ingresó este precio.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (item.priceChanged) {
                     Text(
-                        text = "Ajuste actual: ${Money.format(item.salePriceCents)} por ${item.priceChangedByName ?: "usuario"}. " +
-                            "Si escribes el precio base (${Money.format(item.basePriceCents)}), la prenda vuelve a su precio normal.",
+                        text = "Precio de venta actual: ${Money.format(item.salePriceCents)} por ${item.priceChangedByName ?: "usuario"}. " +
+                            "Si escribes el valor de la etiqueta (${Money.format(item.basePriceCents)}), la prenda vuelve a su precio de referencia.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MsGoldLight
                     )
@@ -710,41 +637,44 @@ private fun SaleCompletedDialog(
             Column(verticalArrangement = Arrangement.spacedBy(MsSpacing.sm)) {
                 Text(
                     text = "Se descontaron ${sale.itemsCount} ${if (sale.itemsCount == 1) "prenda" else "prendas"} del inventario. " +
-                        "Ya no aparecen como disponibles.",
+                        "Ya no aparecen como disponibles. El precio de venta ingresado es el que queda en los reportes.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SaleSummaryRow("Total cobrado", Money.format(sale.totalCents), MaterialTheme.colorScheme.onSurface)
                 SaleSummaryRow("Forma de pago", sale.paymentMethod.label, MaterialTheme.colorScheme.onSurface)
-                if (sale.isCash) {
-                    SaleSummaryRow("Efectivo recibido", Money.format(sale.cashReceivedCents), MaterialTheme.colorScheme.onSurface)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MsGoldContainer, RoundedCornerShape(14.dp))
-                            .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "VUELTO ENTREGADO",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MsGoldLight,
-                            modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (sale.isCash) MsSuccessContainer else MsGoldContainer,
+                            RoundedCornerShape(14.dp)
                         )
-                        Text(
-                            text = Money.format(sale.changeCents),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MsGoldLight
-                        )
-                    }
-                } else {
+                        .padding(horizontal = MsSpacing.md, vertical = MsSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "Cobro por transferencia verificado. Esta venta no suma al efectivo esperado en caja.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MsGoldLight
+                        text = if (sale.isCash) "COBRADO EN EFECTIVO" else "COBRADO POR TRANSFERENCIA",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (sale.isCash) MsSuccess else MsGoldLight,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = Money.format(sale.totalCents),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (sale.isCash) MsSuccess else MsGoldLight
                     )
                 }
+                Text(
+                    text = if (sale.isCash) {
+                        "El total de esta venta suma al efectivo esperado en caja."
+                    } else {
+                        "Esta venta no suma al efectivo esperado en caja; queda registrada como transferencia."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
                     text = "Vendedor: ${sale.sellerName}",
                     style = MaterialTheme.typography.bodySmall,

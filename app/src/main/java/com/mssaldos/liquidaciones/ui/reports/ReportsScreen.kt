@@ -287,9 +287,9 @@ fun ReportsScreen(
                         )
                         Spacer(modifier = Modifier.height(MsSpacing.sm))
                         Text(
-                            text = "El vuelto ya está descontado: cada venta en efectivo suma su total cobrado. " +
-                                "Las transferencias no suman a la caja. El fondo de caja es el suelto que siempre queda " +
-                                "en caja y se configura en Ajustes.",
+                            text = "Cada venta en efectivo suma su precio de venta (ya con la rebaja hecha en el carrito); " +
+                                "no se manejan vueltos. Las transferencias no suman a la caja. El fondo de caja es el " +
+                                "suelto que siempre queda en caja y se configura en Ajustes.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1022,7 +1022,7 @@ private fun SoldGarmentItem(row: SoldGarmentRow) {
         if (sale != null) {
             Text(
                 text = if (sale.isCash) {
-                    "Venta #${sale.id} · ${sale.paymentMethod.label} · efectivo recibido ${Money.format(sale.cashReceivedCents)} · vuelto ${Money.format(sale.changeCents)}"
+                    "Venta #${sale.id} · ${sale.paymentMethod.label} (suma a la caja)"
                 } else {
                     "Venta #${sale.id} · ${sale.paymentMethod.label} (no suma a la caja)"
                 },

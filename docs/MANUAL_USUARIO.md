@@ -106,20 +106,22 @@ Ver y gestionar las prendas registradas.
 2. **Añadir prendas al carrito:**
    - Escanea cada prenda; se rechazan códigos no registrados, ya vendidas o repetidas en la misma venta.
    - Se muestra en el carrito: descripción, código, **precio final** (puede ser el precio base o ajustado).
-3. **Ajustar precio final (opcional, ambos roles):**
-   - En el carrito, pulsa **Cambiar precio** sobre una prenda.
-   - Se guardan: precio base, precio final, **quién lo cambió** (nombre + rol).
-   - Si vuelves a escribir el precio base, la prenda deja de figurar como "ajustada".
-4. **Forma de pago:** elige **Efectivo** o **Transferencia**.
-   - **Efectivo:** escribe el **efectivo recibido** (USD) o usa los botones **Exacto**, **$20**, **$50**, **$100**. La app muestra **Total a pagar**, **Vuelto** (si el recibido > total) y **Falta por cubrir** (si el recibido < total).
-   - **Transferencia:** se ocultan el efectivo recibido, los botones rápidos y el vuelto; aparece un aviso dorado indicando que **no suma a la caja**. El pie muestra el total de la venta y el efectivo esperado en caja no cambia.
+3. **Ingresar el precio de venta (opcional, ambos roles):**
+   - El **precio de la etiqueta es solo una referencia**. En el carrito, cada prenda muestra "Etiqueta (referencia)" y "Precio de venta".
+   - Si el cliente pide rebaja (ej.: etiqueta `$30.00` y se vende en `$28.00`), pulsa **Ingresar precio**, escribe `28.00` y guarda.
+   - La prenda queda en `$28.00` con el aviso "Se vende a $28.00 (etiqueta $30.00). Precio ingresado por <vendedor>". El precio de la etiqueta en el inventario **no cambia**.
+   - Se guardan: precio de etiqueta, precio de venta y **quién lo ingresó** (nombre + rol). Si vuelves a escribir el valor de la etiqueta, la prenda deja de figurar como rebajada.
+4. **Forma de pago:** elige **Efectivo** o **Transferencia**. La rebaja funciona **igual** en las dos.
+   - **No se manejan vueltos**: en ambas formas de pago se cobra exactamente el **Total a pagar** del carrito (ya con las rebajas).
+   - **Efectivo:** el total suma al efectivo esperado en caja; la app muestra un aviso verde con el monto exacto que se registrará.
+   - **Transferencia:** se registra el mismo total, pero **no suma a la caja**; aparece un aviso dorado. Confirma solo cuando verifiques que el dinero llegó a la cuenta.
 5. **Confirmar venta:**
    - Se ejecuta en una **transacción Room**: se revalida que cada prenda siga `Disponible`, se crea la venta y sus detalles, y se marcan como `Vendidas` (stock descontado).
    - Si alguna prenda ya no está disponible, la operación se **cancela completa** y se muestra el motivo; **no se cobra nada**.
-   - Se guarda también el **costo** de cada prenda al momento de vender (para la ganancia) y los ajustes de precio en el historial.
-   - Al terminar: se muestra resumen con forma de pago y vuelto (si fue en efectivo); el carrito queda vacío y la forma de pago vuelve a **Efectivo** para la siguiente venta.
+   - Se guarda también el **costo** de cada prenda al momento de vender (para la ganancia) y los precios de venta ingresados en el historial.
+   - Al terminar: se muestra resumen con forma de pago y monto cobrado; el carrito queda vacío y la forma de pago vuelve a **Efectivo** para la siguiente venta.
 
-> **Efectivo y transferencia** son las dos formas de pago. Solo las ventas en efectivo suman al efectivo esperado en caja. El costo es opcional: si una prenda no tiene costo, no se incluye en la ganancia.
+> **Efectivo y transferencia** son las dos formas de pago. Solo las ventas en efectivo suman al efectivo esperado en caja; las transferencias se ven en Inicio y Reportes como monto cobrado por transferencia. El costo es opcional: si una prenda no tiene costo, no se incluye en la ganancia.
 
 ### 3.4 Verificador de códigos
 - Escanea o escribe un código.
@@ -136,7 +138,7 @@ Ver y gestionar las prendas registradas.
 - **Métodos de pago:** efectivo y transferencia, hoy e histórico.
 - **Caja de hoy:** fondo de caja + ventas en efectivo de hoy = efectivo esperado. Muestra también las transferencias de hoy (no van a caja).
 - **Arquear caja (contar efectivo):** escribe el efectivo contado y una observación opcional; la app indica **cuadra exacto**, **sobrante** o **faltante**. Queda en el **Historial de arqueos** con fecha, quién contó, esperado, contado y nota. Arquear no modifica el efectivo esperado.
-- **Ganancia estimada:** ganancia de hoy e histórica = precio final − costo, solo en prendas con costo registrado; muestra cuántas prendas vendidas tienen costo.
+- **Ganancia estimada:** ganancia de hoy e histórica = precio de venta (con la rebaja) − costo, solo en prendas con costo registrado; muestra cuántas prendas vendidas tienen costo.
 - **Stock por origen:** disponibles y vendidas por MS Store y Redi Store, y total.
 - **Ventas por origen (histórico):** total facturado y prendas vendidas por cada origen.
 - **Ventas (anular):** últimas 30 ventas con forma de pago, vendedor y botón **Anular**. Solo el administrador puede anular; se exige un **motivo**. La venta queda como **ANULADA** (con quién y cuándo), las prendas vuelven a estar **Disponibles** y la venta deja de sumar a totales, caja y ganancia. Las anuladas no se borran.
@@ -291,7 +293,7 @@ La app no depende de estos archivos; son solo de referencia visual.
 ## ⚠️ 6. Limitaciones y Consideraciones
 
 - **Sin internet:** la app funciona 100 % offline. No envía datos a ningun servidor.
-- **Formas de pago:** efectivo y transferencia (sin conciliación bancaria); no hay tarjeta, pagos mixtos ni crédito.
+- **Formas de pago:** efectivo y transferencia (sin conciliación bancaria); no hay tarjeta, pagos mixtos ni crédito. **No se manejan vueltos**: se cobra el total exacto del carrito, ya con las rebajas.
 - **Anulaciones:** se anula la venta completa (no por prenda suelta) y la venta anulada queda en el historial; no se borra.
 - **Ganancia:** solo se calcula en prendas con costo registrado.
 - **Firma del APK:** el APK de los Releases es debug; la firma propia de release está pendiente.
